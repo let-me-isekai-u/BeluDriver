@@ -1,3 +1,4 @@
+import '../../models/route_estimate.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -759,6 +760,10 @@ class _ActivityViewState extends State<_ActivityView>
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      DriverPill(
+                        label: "Dự kiến · ${routeEstimateLabel(ride.routeDistanceM, ride.routeDurationS)}",
+                        icon: Icons.route_outlined,
+                      ),
                       if (pickupText.isNotEmpty)
                         DriverPill(
                           label: "Giờ đón $pickupText",

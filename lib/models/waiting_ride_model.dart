@@ -1,6 +1,8 @@
 class WaitingRide {
   final int id;
   final int rideSource;
+  final int? routeDistanceM;
+  final int? routeDurationS;
   final String? code;
   final String? createdAt;
   final String? fromPlaceId;
@@ -24,6 +26,8 @@ class WaitingRide {
   WaitingRide({
     required this.id,
     required this.rideSource,
+    this.routeDistanceM,
+    this.routeDurationS,
     this.code,
     this.createdAt,
     this.fromPlaceId,
@@ -49,6 +53,8 @@ class WaitingRide {
 
     return WaitingRide(
       id: _parseInt(json['id']),
+      routeDistanceM: _parseNullableInt(json['routeDistanceM']),
+      routeDurationS: _parseNullableInt(json['routeDurationS']),
       rideSource: _parseInt(json['rideSource'], defaultValue: 1),
       code: json['code']?.toString(),
       createdAt: json['createdAt']?.toString() ?? json['createAt']?.toString(),

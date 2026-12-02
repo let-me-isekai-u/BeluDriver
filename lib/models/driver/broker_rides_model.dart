@@ -29,6 +29,8 @@ class BrokerRidesResponse {
 class BrokerRideItem {
   final int rideId;
   final String code;
+  final int? routeDistanceM;
+  final int? routeDurationS;
   final DateTime createdAt;
   final DateTime? pickupTime;
 
@@ -51,6 +53,8 @@ class BrokerRideItem {
   const BrokerRideItem({
     required this.rideId,
     required this.code,
+    this.routeDistanceM,
+    this.routeDurationS,
     required this.createdAt,
     required this.pickupTime,
     required this.fromPlaceId,
@@ -95,6 +99,8 @@ class BrokerRideItem {
 
     return BrokerRideItem(
       rideId: int.tryParse(json['rideId']?.toString() ?? '0') ?? 0,
+      routeDistanceM: (json['routeDistanceM'] as num?)?.toInt(),
+      routeDurationS: (json['routeDurationS'] as num?)?.toInt(),
       code: (json['code'] ?? '').toString(),
       createdAt: _parseDateTime(json['createdAt']?.toString()),
       pickupTime: _parseNullableDateTime(json['pickupTime']?.toString()),

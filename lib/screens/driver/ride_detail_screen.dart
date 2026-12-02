@@ -1,3 +1,4 @@
+import '../../models/route_estimate.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -418,6 +419,7 @@ class _RideDetailView extends StatelessWidget {
       icon: Icons.info_outline_rounded,
       child: Column(
         children: [
+          _detailRow(theme, "Hành trình dự kiến", routeEstimateLabel(ride.routeDistanceM, ride.routeDurationS)),
           _detailRow(theme, "Số lượng", ride.quantity.toString()),
           _detailRow(theme, "Thời gian đón", _formatDate(ride.pickupTime)),
           _detailRow(

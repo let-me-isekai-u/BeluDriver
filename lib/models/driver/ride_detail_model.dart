@@ -3,6 +3,8 @@ import '../broker_ride_models.dart';
 class RideDetailModel {
   final int id;
   final String code;
+  final int? routeDistanceM;
+  final int? routeDurationS;
   final int status;
   final double price;
   final double netIncome;
@@ -30,6 +32,8 @@ class RideDetailModel {
   RideDetailModel({
     required this.id,
     required this.code,
+    this.routeDistanceM,
+    this.routeDurationS,
     required this.status,
     required this.price,
     required this.netIncome,
@@ -92,6 +96,8 @@ class RideDetailModel {
 
     return RideDetailModel(
       id: _parseInt(json['id']),
+      routeDistanceM: (json['routeDistanceM'] as num?)?.toInt(),
+      routeDurationS: (json['routeDurationS'] as num?)?.toInt(),
       code: (json['code'] ?? '').toString(),
       status: _parseInt(json['status']),
       price: _parseDouble(json['price']),

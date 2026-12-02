@@ -1,3 +1,4 @@
+import '../../models/route_estimate.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
@@ -484,6 +485,10 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
                         DriverPill(
                           label: "Giờ đón $pickupText",
                           icon: Icons.access_time_rounded,
+                        ),
+                        DriverPill(
+                          label: "Dự kiến · ${routeEstimateLabel(ride.routeDistanceM, ride.routeDurationS)}",
+                          icon: Icons.route_outlined,
                         ),
                         if (shouldShowRideTypeOrQuantityText)
                           DriverPill(
