@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../config/support_contact.dart';
 import '../services/api_service.dart';
 import 'driver/driver_login_screen.dart';
 import '../ui/ui.dart';
@@ -363,7 +364,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 12),
 
                 const Text(
-                  "Không còn dùng số đã đăng ký? Gọi 0964 986 902 để được hỗ trợ.",
+                  "Không còn dùng số đã đăng ký? Gọi $supportPhone để được hỗ trợ.",
                   textAlign: TextAlign.center,
                 ),
                 TextButton(

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../app_theme.dart';
+import '../../config/support_contact.dart';
 import '../../models/driver/driver_profile_model.dart';
 import '../../models/driver_onboarding_status_dto.dart';
 import '../../providers/driver/deposit_provider.dart';
@@ -1607,7 +1608,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
                     ),
                   ),
                   title: "Gọi điện thoại hỗ trợ",
-                  subtitle: "0379550130",
+                  subtitle: supportPhone,
                   onTap: () async {
                     Navigator.pop(context);
                     await _handleCallSupport(provider);

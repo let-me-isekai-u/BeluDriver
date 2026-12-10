@@ -5,6 +5,7 @@ import 'package:beludriver_app/services/token_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/support_contact.dart';
 import '../../models/driver/driver_profile_model.dart';
 import '../../models/driver_onboarding_status_dto.dart';
 import '../../services/api_service.dart';
@@ -94,7 +95,7 @@ class ProfileProvider extends ChangeNotifier {
   }
 
   Future<bool> openZalo() async {
-    final Uri zaloUrl = Uri.parse('https://zalo.me/0379550130');
+    final Uri zaloUrl = Uri.parse('https://zalo.me/$supportPhone');
 
     if (await canLaunchUrl(zaloUrl)) {
       await launchUrl(zaloUrl, mode: LaunchMode.externalApplication);
@@ -104,7 +105,7 @@ class ProfileProvider extends ChangeNotifier {
   }
 
   Future<bool> callSupport() async {
-    final uri = Uri.parse('tel:0379550130');
+    final uri = Uri.parse('tel:$supportPhone');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
       return true;
