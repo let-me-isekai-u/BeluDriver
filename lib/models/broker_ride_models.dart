@@ -19,6 +19,7 @@ class BrokerRideType {
   static const int passenger = 1;
   static const int charter5Seats = 2;
   static const int charter7Seats = 3;
+  static const int cargo = 4;
 
   static const List<BrokerRideTypeOption> options = [
     BrokerRideTypeOption(value: passenger, label: 'Chở người'),
@@ -41,6 +42,7 @@ class BrokerRideType {
   }
 
   static String labelOf(int type) {
+    if (type == cargo) return 'Chở hàng';
     for (final option in options) {
       if (option.value == type) return option.label;
     }

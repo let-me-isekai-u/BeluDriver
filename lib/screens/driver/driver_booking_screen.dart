@@ -1,841 +1,254 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter/services.dart';
 
-import '../../app_theme.dart';
-import '../../models/broker_ride_models.dart';
-import '../../models/location_models.dart';
-import '../../providers/broker/order_form_provider.dart';
-import '../../widgets/driver_ui.dart';
-import 'driver_address_map_picker_screen.dart';
-import 'driver_booking_confirm.dart';
+import '../../models/broker_submission.dart';
+import '../../services/api_response.dart';
+import '../../services/broker_submission_api.dart';
+import '../../services/token_storage.dart';
 import '../../ui/ui.dart';
+import '../popup_list/action_success_popup.dart';
 
 class DriverBookingScreen extends StatefulWidget {
-  final VoidCallback? onGoToPushedOrdersTab;
-  final int? groupId;
-  final bool closeOnSuccess;
-
   const DriverBookingScreen({
     super.key,
     this.onGoToPushedOrdersTab,
-    this.groupId,
     this.closeOnSuccess = false,
   });
+
+  final VoidCallback? onGoToPushedOrdersTab;
+  final bool closeOnSuccess;
 
   @override
   State<DriverBookingScreen> createState() => _DriverBookingScreenState();
 }
 
 class _DriverBookingScreenState extends State<DriverBookingScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _phone = TextEditingController();
+  final _note = TextEditingController();
+  final _offer = TextEditingController();
+  final _earn = TextEditingController();
+
+  BrokerSubmissionAttempt? _pending;
+  String? _error;
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _note.dispose();
+    _offer.dispose();
+    _earn.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_sending || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+
+    BrokerSubmission? submitted;
+    try {
+      final token = await TokenStorage.instance.readAccessToken();
+      if (token == null || token.isEmpty) {
+        _error = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+        return;
+      }
+
+      final attempt = _pending ??= BrokerSubmissionAttempt(
+        BrokerSubmissionInput(
+          customerPhone: BrokerSubmissionInput.normalizePhone(_phone.text)!,
+          note: _note.text.trim(),
+          offerPrice: int.parse(_offer.text),
+          creatorEarn: int.parse(_earn.text),
+        ),
+      );
+      final response = await attempt.submit(token);
+
+      if (!mounted) return;
+      final body = responseJson(response);
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          body != null) {
+        submitted = BrokerSubmission.fromJson(body);
+        _pending = null;
+        _formKey.currentState!.reset();
+        _phone.clear();
+        _note.clear();
+        _offer.clear();
+        _earn.clear();
+      } else {
+        final code = body?['code'];
+        final definitiveRejection =
+            response.statusCode >= 400 &&
+            response.statusCode < 500 &&
+            response.statusCode != 401 &&
+            response.statusCode != 408 &&
+            response.statusCode != 429 &&
+            code != 'operation_pending';
+        if (definitiveRejection) {
+          _pending = null;
+        }
+        _error = response.statusCode == 404
+            ? 'Máy chủ chưa hỗ trợ gửi đơn rút gọn.'
+            : apiErrorMessage(response, 'Chưa xác nhận được kết quả gửi đơn.');
+      }
+    } catch (_) {
+      _error = 'Chưa xác nhận được kết quả gửi đơn.';
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+
+    if (!mounted || submitted == null) return;
+    await ActionSuccessPopup.show(
+      context,
+      title: 'Đã gửi đơn',
+      message: 'Đơn ${submitted.code} · ${submitted.statusLabel}',
+      buttonText: widget.onGoToPushedOrdersTab == null
+          ? 'Đóng'
+          : 'Xem đơn đã đẩy',
+    );
+    if (!mounted) return;
+    if (widget.closeOnSuccess) {
+      Navigator.of(context).pop(true);
+    } else {
+      widget.onGoToPushedOrdersTab?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => OrderFormProvider(),
-      child: _DriverBookingView(
-        onGoToPushedOrdersTab: widget.onGoToPushedOrdersTab,
-        groupId: widget.groupId,
-        closeOnSuccess: widget.closeOnSuccess,
-      ),
-    );
-  }
-}
-
-class _DriverBookingView extends StatelessWidget {
-  final VoidCallback? onGoToPushedOrdersTab;
-  final int? groupId;
-  final bool closeOnSuccess;
-
-  const _DriverBookingView({
-    required this.onGoToPushedOrdersTab,
-    required this.groupId,
-    required this.closeOnSuccess,
-  });
-
-  Future<void> _pickTimeDialog(
-    BuildContext context,
-    OrderFormProvider provider,
-  ) async {
-    int selectedHour = provider.pickupTime?.hour ?? TimeOfDay.now().hour;
-    int selectedMinute = provider.pickupTime?.minute ?? TimeOfDay.now().minute;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogCtx) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          child: StatefulBuilder(
-            builder: (context, setDialogState) {
-              return Container(
-                height: 320,
-                decoration: BoxDecoration(
-                  color: Brand.canvas,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: Brand.navy.withValues(alpha: 0.16),
-                  ),
+    final locked = _sending || _pending != null;
+    final fields = SafeArea(
+      top: widget.closeOnSuccess,
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!widget.closeOnSuccess) ...[
+                Text(
+                  'Đẩy đơn',
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogCtx),
-                            child: Text(
-                              "Hủy",
-                              style: TextStyle(
-                                color: Brand.navy,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              "Chọn giờ đón",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Brand.navy,
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              provider.setPickupTime(
-                                TimeOfDay(
-                                  hour: selectedHour,
-                                  minute: selectedMinute,
-                                ),
-                              );
-                              Navigator.pop(dialogCtx);
-                            },
-                            child: Text(
-                              "Xong",
-                              style: TextStyle(
-                                color: Brand.navy,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: CupertinoPicker(
-                              scrollController: FixedExtentScrollController(
-                                initialItem: selectedHour,
-                              ),
-                              itemExtent: 40,
-                              selectionOverlay: Container(
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    top: BorderSide(
-                                      color: Brand.navy,
-                                      width: 1.5,
-                                    ),
-                                    bottom: BorderSide(
-                                      color: Brand.navy,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              onSelectedItemChanged: (index) =>
-                                  setDialogState(() => selectedHour = index),
-                              children: List.generate(
-                                24,
-                                (index) => Center(
-                                  child: Text(
-                                    index.toString().padLeft(2, '0'),
-                                    style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w600,
-                                      color: Brand.ink,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Text(
-                            ":",
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: Brand.navy,
-                            ),
-                          ),
-                          Expanded(
-                            child: CupertinoPicker(
-                              scrollController: FixedExtentScrollController(
-                                initialItem: selectedMinute,
-                              ),
-                              itemExtent: 40,
-                              selectionOverlay: Container(
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    top: BorderSide(
-                                      color: Brand.navy,
-                                      width: 1.5,
-                                    ),
-                                    bottom: BorderSide(
-                                      color: Brand.navy,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              onSelectedItemChanged: (index) =>
-                                  setDialogState(() => selectedMinute = index),
-                              children: List.generate(
-                                60,
-                                (index) => Center(
-                                  child: Text(
-                                    index.toString().padLeft(2, '0'),
-                                    style: const TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w600,
-                                      color: Brand.ink,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSectionCard({
-    required BuildContext context,
-    required String title,
-    required IconData icon,
-    String? subtitle,
-    required List<Widget> children,
-  }) {
-    return DriverSectionCard(
-      title: title,
-      subtitle: subtitle,
-      icon: icon,
-      child: Column(children: children),
-    );
-  }
-
-  InputDecoration _fieldDecoration(
-    BuildContext context, {
-    required String label,
-    String? hint,
-    IconData? icon,
-    Widget? suffixIcon,
-    String? helperText,
-    bool alignLabelWithHint = false,
-    bool dense = false,
-  }) {
-    return driverInputDecoration(
-      Theme.of(context),
-      label: label,
-      hint: hint,
-      icon: icon,
-      suffixIcon: suffixIcon,
-      helperText: helperText,
-      alignLabelWithHint: alignLabelWithHint,
-      dense: dense,
-    );
-  }
-
-  Future<void> _showFormError(BuildContext context, String message) async {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
-    );
-  }
-
-  Future<void> _pickPointOnMap(
-    BuildContext context,
-    OrderFormProvider provider, {
-    required bool isFrom,
-  }) async {
-    final initialPoint = isFrom
-        ? provider.selectedFromPoint
-        : provider.selectedToPoint;
-
-    final resolved = await Navigator.push<AddressResolvedLocation>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DriverAddressMapPickerScreen(
-          title: isFrom
-              ? "Chọn điểm đón trên bản đồ"
-              : "Chọn điểm đến trên bản đồ",
-          initialPoint: initialPoint,
-        ),
-      ),
-    );
-
-    if (resolved == null) return;
-
-    if (isFrom) {
-      provider.selectFromMapLocation(resolved);
-    } else {
-      provider.selectToMapLocation(resolved);
-    }
-  }
-
-  void _goNext(BuildContext context, OrderFormProvider provider) {
-    final err = provider.validate();
-    if (err != null) {
-      _showFormError(context, err);
-      return;
-    }
-
-    final req = provider.buildRequest(groupId: groupId);
-
-    Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DriverBookingConfirmScreen(
-          request: req,
-          onGoToPushedOrdersTab: onGoToPushedOrdersTab,
-        ),
-      ),
-    ).then((created) {
-      if (created == true && closeOnSuccess && context.mounted) {
-        Navigator.pop(context, true);
-      }
-    });
-  }
-
-  Widget _buildAutocompleteField({
-    required BuildContext context,
-    required String label,
-    required String hint,
-    required IconData icon,
-    required bool isFrom,
-    required TextEditingController controller,
-    required bool isLoading,
-    required bool hasSelection,
-    required List<TrackAsiaAutocompleteSuggestion> suggestions,
-    required ValueChanged<TrackAsiaAutocompleteSuggestion> onSelected,
-    required VoidCallback onClearSelection,
-    required VoidCallback onPickOnMap,
-  }) {
-    final showSuggestions = suggestions.isNotEmpty;
-
-    return TextFieldTapRegion(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: controller,
-            onChanged: (value) => context
-                .read<OrderFormProvider>()
-                .onAddressTextChanged(isFrom: isFrom, query: value),
-            onTapOutside: (_) => context
-                .read<OrderFormProvider>()
-                .closeAutocompleteSuggestions(),
-            style: const TextStyle(color: Brand.ink),
-            decoration: _fieldDecoration(
-              context,
-              label: label,
-              hint: hint,
-              icon: icon,
-              suffixIcon: isLoading
-                  ? const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : hasSelection
-                  ? IconButton(
-                      onPressed: onClearSelection,
-                      icon: const Icon(Icons.close_rounded),
-                      color: Brand.inkMuted,
-                    )
-                  : const Icon(Icons.search_rounded, color: Brand.inkMuted),
-            ),
-          ),
-          if (showSuggestions) ...[
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(maxHeight: 340),
-              decoration: BoxDecoration(
-                color: Brand.canvas,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: Brand.navy.withValues(alpha: 0.18),
-                ),
-              ),
-              child: ListView.separated(
-                shrinkWrap: true,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.manual,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: suggestions.length,
-                separatorBuilder: (_, _) => Divider(
-                  height: 1,
-                  color: Brand.b50,
-                ),
-                itemBuilder: (context, index) {
-                  final suggestion = suggestions[index];
-                  return ListTile(
-                    dense: true,
-                    onTap: () => onSelected(suggestion),
-                    leading: Icon(
-                      Icons.location_on_rounded,
-                      color: Brand.navy,
-                      size: 20,
-                    ),
-                    title: Text(
-                      suggestion.primaryText,
-                      style: const TextStyle(
-                        color: Brand.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: suggestion.secondaryText.isEmpty
-                        ? null
-                        : Text(
-                            suggestion.secondaryText,
-                            style: const TextStyle(
-                              color: Brand.inkMuted,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                  );
+                const SizedBox(height: 16),
+              ],
+              TextFormField(
+                controller: _phone,
+                readOnly: locked,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'SĐT khách'),
+                validator: (value) {
+                  if (BrokerSubmissionInput.normalizePhone(value ?? '') ==
+                      null) {
+                    return 'Nhập số điện thoại khách hợp lệ.';
+                  }
+                  return null;
                 },
               ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: onPickOnMap,
-              icon: const Icon(Icons.map_outlined, size: 18),
-              label: const Text("Chọn trên bản đồ"),
-              style: TextButton.styleFrom(
-                foregroundColor: Brand.navy,
-                padding: EdgeInsets.zero,
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _note,
+                readOnly: locked,
+                minLines: 4,
+                maxLines: 8,
+                maxLength: BrokerSubmissionInput.maxNoteLength,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Mô tả đơn',
+                  hintText:
+                      'Tên khách, loại chuyến, số người, điểm đón, điểm trả và giờ đón',
+                ),
+                validator: (value) => (value ?? '').trim().isEmpty
+                    ? 'Nhập mô tả để quản trị viên hoàn thiện đơn.'
+                    : null,
               ),
-            ),
+              const SizedBox(height: 8),
+              _moneyField(
+                label: 'Giá chào',
+                controller: _offer,
+                readOnly: locked,
+                minimum: 1,
+              ),
+              const SizedBox(height: 16),
+              _moneyField(
+                label: 'Tiền cắt',
+                controller: _earn,
+                readOnly: locked,
+                minimum: 0,
+                maximum: () => int.tryParse(_offer.text),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                if (_pending != null)
+                  const Text(
+                    'Bạn có thể gửi lại cùng đơn để kiểm tra kết quả.',
+                  ),
+              ],
+              const SizedBox(height: 20),
+              PrimaryCta(
+                label: _pending == null ? 'Gửi đơn' : 'Gửi lại đơn',
+                icon: Icons.send_outlined,
+                loading: _sending,
+                onPressed: _submit,
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+    if (!widget.closeOnSuccess) {
+      return Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: fields,
+      );
+    }
+    return PopScope(
+      canPop: !_sending,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Đẩy đơn')),
+        body: fields,
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gold = Brand.navy;
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
-    final isKeyboardVisible = keyboardInset > 0;
-
-    return Consumer<OrderFormProvider>(
-      builder: (context, provider, _) {
-        return Theme(
-          data: theme.copyWith(
-            textSelectionTheme: TextSelectionThemeData(
-              cursorColor: gold,
-              selectionColor: gold.withValues(alpha: 0.25),
-              selectionHandleColor: gold,
-            ),
-          ),
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(
-                'Đẩy đơn',
-                style: TextStyle(color: Brand.navy),
-              ),
-              centerTitle: true,
-              iconTheme: IconThemeData(color: Brand.navy),
-              actions: [
-                TextButton(
-                  onPressed: () => _goNext(context, provider),
-                  child: Text(
-                    "Tiếp theo",
-                    style: TextStyle(
-                      color: Brand.navy,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            body: Stack(
-              children: [
-                ListView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.manual,
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    16,
-                    16,
-                    24 + MediaQuery.of(context).padding.bottom + keyboardInset,
-                  ),
-                  children: [
-                    DriverSectionCard(
-                      title: "Tạo chuyến cộng đồng",
-                      icon: Icons.auto_awesome_rounded,
-                      child: Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          DriverPill(
-                            label:
-                                provider.hasFromSelection &&
-                                    provider.hasToSelection
-                                ? "Đã chọn 2 địa chỉ"
-                                : "Chưa chọn đủ địa chỉ",
-                            icon:
-                                provider.hasFromSelection &&
-                                    provider.hasToSelection
-                                ? Icons.verified_rounded
-                                : Icons.route_outlined,
-                          ),
-                          DriverPill(
-                            label: provider.pickupDate == null
-                                ? "Chưa chọn ngày"
-                                : provider.formatDate(provider.pickupDate),
-                            icon: Icons.event_rounded,
-                          ),
-                          DriverPill(
-                            label: provider.pickupTime == null
-                                ? "Chưa chọn giờ"
-                                : provider.formatTime(provider.pickupTime),
-                            icon: Icons.schedule_rounded,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      context: context,
-                      title: "Khách hàng",
-                      icon: Icons.person_pin,
-                      children: [
-                        TextField(
-                          controller: provider.customerNameController,
-                          style: const TextStyle(color: Brand.ink),
-                          decoration: _fieldDecoration(
-                            context,
-                            label: "Tên khách hàng",
-                            icon: Icons.person,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: provider.phoneController,
-                          keyboardType: TextInputType.phone,
-                          style: const TextStyle(color: Brand.ink),
-                          decoration: _fieldDecoration(
-                            context,
-                            label: "SĐT khách",
-                            icon: Icons.phone,
-                            helperText: "Nhập đúng 10 chữ số",
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: provider.noteController,
-                          maxLines: 3,
-                          style: const TextStyle(color: Brand.ink),
-                          decoration: _fieldDecoration(
-                            context,
-                            label: "Ghi chú",
-                            alignLabelWithHint: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      context: context,
-                      title: "Loại chuyến",
-                      icon: Icons.directions_car,
-                      subtitle:
-                          "Bao xe không cần nhập số người.",
-                      children: [
-                        DropdownButtonFormField<int>(
-                          initialValue: provider.selectedType,
-                          dropdownColor: Brand.surface,
-                          style: const TextStyle(color: Brand.ink),
-                          decoration: _fieldDecoration(
-                            context,
-                            label: "Loại chuyến",
-                            icon: Icons.category_outlined,
-                          ),
-                          items: BrokerRideType.options
-                              .map(
-                                (option) => DropdownMenuItem<int>(
-                                  value: option.value,
-                                  child: Text(option.label),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: provider.updateRideType,
-                        ),
-                        if (provider.requiresPassengerQuantity) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: provider.quantityController,
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(color: Brand.ink),
-                            decoration: _fieldDecoration(
-                              context,
-                              label: provider.quantityLabel,
-                              icon: Icons.people_outline_rounded,
-                              helperText: "Nhập số nguyên ≥ 1",
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      context: context,
-                      title: "Điểm đón",
-                      icon: Icons.my_location,
-                      children: [
-                        _buildAutocompleteField(
-                          context: context,
-                          label: "Địa chỉ đón",
-                          hint: "Ví dụ: Nội Bài, Hoàn Kiếm...",
-                          icon: Icons.location_searching_rounded,
-                          isFrom: true,
-                          controller: provider.fromAddressController,
-                          isLoading: provider.loadingFromSuggestions,
-                          hasSelection: provider.hasFromSelection,
-                          suggestions: provider.fromSuggestions,
-                          onSelected: provider.selectFromSuggestion,
-                          onClearSelection: provider.clearFromSelection,
-                          onPickOnMap: () =>
-                              _pickPointOnMap(context, provider, isFrom: true),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      context: context,
-                      title: "Ngày & giờ đón",
-                      icon: Icons.calendar_today,
-                      subtitle: "Chạm để chọn ngày giờ đón.",
-                      children: [
-                        GestureDetector(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(
-                                const Duration(days: 365),
-                              ),
-                              initialDate:
-                                  provider.pickupDate ?? DateTime.now(),
-                              builder: (context, child) {
-                                return Theme(
-                                  data: Theme.of(context).copyWith(
-                                    datePickerTheme: const DatePickerThemeData(
-                                      backgroundColor: Brand.surface,
-                                      headerBackgroundColor: Brand.navy,
-                                      headerForegroundColor: Colors.white,
-                                      headerHeadlineStyle: TextStyle(
-                                        fontSize: 28,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                    colorScheme: ColorScheme.light(
-                                      primary: Brand.navy,
-                                      onPrimary: Colors.white,
-                                      onSurface: Colors.black87,
-                                    ),
-                                    textButtonTheme: TextButtonThemeData(
-                                      style: TextButton.styleFrom(
-                                        foregroundColor:
-                                            Brand.navy,
-                                        textStyle: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  child: child!,
-                                );
-                              },
-                            );
-                            if (picked != null) {
-                              provider.setPickupDate(picked);
-                            }
-                          },
-                          child: AbsorbPointer(
-                            child: TextField(
-                              controller: provider.pickupDateController,
-                              readOnly: true,
-                              style: const TextStyle(color: Brand.ink),
-                              decoration: _fieldDecoration(
-                                context,
-                                label: "Ngày đón",
-                                icon: Icons.event,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        GestureDetector(
-                          onTap: () => _pickTimeDialog(context, provider),
-                          child: AbsorbPointer(
-                            child: TextField(
-                              controller: provider.pickupTimeController,
-                              readOnly: true,
-                              style: const TextStyle(
-                                color: Brand.ink,
-                                fontSize: 18,
-                              ),
-                              textAlign: TextAlign.center,
-                              decoration: _fieldDecoration(
-                                context,
-                                label: "Giờ đón",
-                                hint: "HH:MM",
-                                icon: Icons.access_time,
-                                suffixIcon: const Icon(
-                                  Icons.unfold_more_rounded,
-                                  color: Brand.inkMuted,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      context: context,
-                      title: "Điểm đến",
-                      icon: Icons.location_on,
-                      children: [
-                        _buildAutocompleteField(
-                          context: context,
-                          label: "Địa chỉ đến",
-                          hint: "Ví dụ: Mỹ Đình, Hai Bà Trưng...",
-                          icon: Icons.location_on_outlined,
-                          isFrom: false,
-                          controller: provider.toAddressController,
-                          isLoading: provider.loadingToSuggestions,
-                          hasSelection: provider.hasToSelection,
-                          suggestions: provider.toSuggestions,
-                          onSelected: provider.selectToSuggestion,
-                          onClearSelection: provider.clearToSelection,
-                          onPickOnMap: () =>
-                              _pickPointOnMap(context, provider, isFrom: false),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _buildSectionCard(
-                      context: context,
-                      title: "Giá bán & tiền nhận",
-                      icon: Icons.payments,
-                      subtitle:
-                          "Giá do tài xế tự nhập.",
-                      children: [
-                        TextField(
-                          controller: provider.offerPriceController,
-                          keyboardType: TextInputType.number,
-                          style: const TextStyle(color: Brand.ink),
-                          decoration: _fieldDecoration(
-                            context,
-                            label: "Giá chào (offerPrice)",
-                            icon: Icons.price_change,
-                            helperText: "Ví dụ: 400,000",
-                          ).copyWith(suffixText: "đ"),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: provider.creatorEarnController,
-                          keyboardType: TextInputType.number,
-                          style: const TextStyle(color: Brand.ink),
-                          decoration: _fieldDecoration(
-                            context,
-                            label: "Tiền nhận (creatorEarn)",
-                            icon: Icons.attach_money,
-                            helperText: "Ví dụ: 350,000",
-                          ).copyWith(suffixText: "đ"),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-                if (isKeyboardVisible)
-                  Positioned(
-                    right: 16,
-                    bottom: keyboardInset + 12,
-                    child: SafeArea(
-                      top: false,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () =>
-                              FocusManager.instance.primaryFocus?.unfocus(),
-                          borderRadius: BorderRadius.circular(22),
-                          child: Ink(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: gold.withValues(alpha: 0.3),
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x22000000),
-                                  blurRadius: 12,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: gold,
-                              size: 28,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
+  Widget _moneyField({
+    required String label,
+    required TextEditingController controller,
+    required bool readOnly,
+    required int minimum,
+    int? Function()? maximum,
+  }) {
+    return TextFormField(
+      controller: controller,
+      readOnly: readOnly,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(16),
+      ],
+      decoration: InputDecoration(labelText: label, suffixText: 'đ'),
+      validator: (value) {
+        final amount = int.tryParse(value ?? '');
+        if (amount == null || amount < minimum) {
+          return 'Nhập ${label.toLowerCase()} hợp lệ.';
+        }
+        final limit = maximum?.call();
+        if (limit != null && amount > limit) {
+          return 'Tiền cắt không được lớn hơn giá chào.';
+        }
+        return null;
       },
     );
   }

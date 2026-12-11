@@ -113,14 +113,13 @@ Lưu ý:
 #### Đẩy đơn
 
 - `lib/screens/driver/driver_booking_screen.dart`
-- `lib/providers/broker/order_form_provider.dart`
-- `lib/screens/driver/driver_booking_confirm.dart`
+- `lib/models/broker_submission.dart`
+- `lib/services/broker_submission_api.dart`
 
 Chức năng chính:
 
-- nhập thông tin chuyến
-- chọn tỉnh / quận huyện
-- xác nhận trước khi tạo / đẩy đơn
+- gửi SĐT khách, mô tả, giá chào và tiền cắt để quản trị viên duyệt
+- gửi lại với cùng nội dung và mã chống gửi trùng khi máy chủ chưa xác nhận
 
 #### Hoạt động / lịch sử
 
@@ -382,14 +381,13 @@ Important note:
 #### Ride pushing
 
 - `lib/screens/driver/driver_booking_screen.dart`
-- `lib/providers/broker/order_form_provider.dart`
-- `lib/screens/driver/driver_booking_confirm.dart`
+- `lib/models/broker_submission.dart`
+- `lib/services/broker_submission_api.dart`
 
 Main responsibilities:
 
-- enter ride information
-- choose province / district
-- confirm before creating / pushing a ride
+- submit the customer phone, description, offer price and creator fee for admin review
+- reuse the request body and idempotency key if the server has not confirmed the result
 
 #### Activity / history
 

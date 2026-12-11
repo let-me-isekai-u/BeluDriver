@@ -3,16 +3,35 @@ import 'dart:convert';
 import 'package:beludriver_app/services/token_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../models/broker_submission.dart';
 import '../../models/driver/broker_rides_model.dart';
 import '../../models/driver/ride_model.dart';
 import '../../services/api_service.dart';
 import '../../services/api_response.dart';
+import '../../services/broker_submission_api.dart';
 
 class ActivityHistoryProvider extends ChangeNotifier {
   String? actionError;
   List<RideModel> ongoingRides = [];
   List<RideModel> historyRides = [];
   List<BrokerRideItem> brokerRides = [];
+  List<BrokerSubmission> _brokerSubmissions = [];
+  int _brokerSubmissionPage = 0;
+  bool hasMoreBrokerSubmissions = false;
+  bool isLoadingMoreBrokerSubmissions = false;
+  String? brokerSubmissionError;
+
+  List<BrokerSubmission> get visibleBrokerSubmissions {
+    final brokerRideIds = brokerRides.map((ride) => ride.rideId).toSet();
+    return _brokerSubmissions
+        .where((submission) => !brokerRideIds.contains(submission.brokerRideId))
+        .toList();
+  }
+
+  Map<int, BrokerSubmission> get submissionsByBrokerRideId => {
+    for (final submission in _brokerSubmissions)
+      if (submission.brokerRideId case final int id) id: submission,
+  };
 
   bool isLoadingBroker = false;
   bool isBrokerLoaded = false;
@@ -126,6 +145,7 @@ class ActivityHistoryProvider extends ChangeNotifier {
   }
 
   Future<void> fetchBrokerRides() async {
+    if (isLoadingBroker || isLoadingMoreBrokerSubmissions) return;
     isLoadingBroker = true;
     notifyListeners();
 
@@ -133,28 +153,118 @@ class ActivityHistoryProvider extends ChangeNotifier {
       final token = await _getToken();
       if (token.isEmpty) {
         brokerRides = [];
+        _brokerSubmissions = [];
+        hasMoreBrokerSubmissions = false;
         isBrokerLoaded = true;
         return;
       }
 
-      final res = await ApiService.getBrokerRides(accessToken: token);
-
-      if (res.statusCode == 200) {
-        final parsed = BrokerRidesResponse.fromRawJson(res.body);
-        if (parsed.success) {
-          brokerRides = parsed.data;
-          isBrokerLoaded = true;
-        }
-      } else if (res.statusCode == 404) {
-        brokerRides = [];
-        isBrokerLoaded = true;
-      }
-    } catch (e) {
-      debugPrint("🔥 Fetch broker rides error: $e");
+      await Future.wait([
+        _fetchSentBrokerRides(token),
+        _fetchBrokerSubmissions(token, page: 1),
+      ]);
+    } catch (_) {
+      brokerSubmissionError = 'Không tải được đầy đủ đơn đã gửi.';
     } finally {
       isLoadingBroker = false;
       notifyListeners();
     }
+  }
+
+  Future<void> _fetchSentBrokerRides(String token) async {
+    final res = await ApiService.getBrokerRides(accessToken: token);
+    if (res.statusCode == 200) {
+      final parsed = BrokerRidesResponse.fromRawJson(res.body);
+      if (parsed.success) {
+        brokerRides = parsed.data;
+        isBrokerLoaded = true;
+      }
+    } else if (res.statusCode == 404) {
+      brokerRides = [];
+      isBrokerLoaded = true;
+    }
+  }
+
+  Future<void> _fetchBrokerSubmissions(
+    String token, {
+    required int page,
+  }) async {
+    brokerSubmissionError = null;
+    final response = await BrokerSubmissionApi.list(
+      accessToken: token,
+      page: page,
+    );
+    if (response.statusCode == 404) {
+      // Accept a backend that still serves only the original broker history.
+      _brokerSubmissions = [];
+      hasMoreBrokerSubmissions = false;
+      return;
+    }
+    final json = responseJson(response);
+    if (response.statusCode != 200 || json == null) {
+      brokerSubmissionError = apiErrorMessage(
+        response,
+        'Không tải được đơn đã gửi.',
+      );
+      return;
+    }
+    final result = BrokerSubmissionPage.fromJson(json);
+    final byId = <int, BrokerSubmission>{
+      if (page > 1)
+        for (final item in _brokerSubmissions) item.id: item,
+      for (final item in result.items) item.id: item,
+    };
+    _brokerSubmissions = byId.values.toList();
+    _brokerSubmissionPage = result.page;
+    hasMoreBrokerSubmissions = result.hasNextPage;
+  }
+
+  Future<void> loadMoreBrokerSubmissions() async {
+    if (isLoadingBroker ||
+        isLoadingMoreBrokerSubmissions ||
+        !hasMoreBrokerSubmissions) {
+      return;
+    }
+    isLoadingMoreBrokerSubmissions = true;
+    notifyListeners();
+    try {
+      final token = await _getToken();
+      if (token.isEmpty) {
+        brokerSubmissionError = 'Phiên đăng nhập đã hết hạn.';
+      } else {
+        await _fetchBrokerSubmissions(token, page: _brokerSubmissionPage + 1);
+      }
+    } catch (_) {
+      brokerSubmissionError = 'Không tải được đơn đã gửi.';
+    } finally {
+      isLoadingMoreBrokerSubmissions = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> cancelBrokerSubmission(BrokerSubmission submission) async {
+    final token = await _getToken();
+    if (token.isEmpty) {
+      actionError = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+      return false;
+    }
+    final response = await BrokerSubmissionApi.cancel(
+      accessToken: token,
+      id: submission.id,
+    );
+    final json = responseJson(response);
+    if (response.statusCode == 200 && json != null) {
+      final updated = BrokerSubmission.fromJson(json);
+      _brokerSubmissions = _brokerSubmissions
+          .map((item) => item.id == updated.id ? updated : item)
+          .toList();
+      actionError = null;
+      notifyListeners();
+      return true;
+    }
+    actionError = apiErrorMessage(response, 'Không thể hủy đơn đã gửi.');
+    if (response.statusCode == 409) await fetchBrokerRides();
+    return false;
   }
 
   Future<bool> cancelBrokerRide(BrokerRideItem ride) async {
@@ -189,7 +299,9 @@ class ActivityHistoryProvider extends ChangeNotifier {
     );
 
     final ok = res.statusCode >= 200 && res.statusCode < 300;
-    actionError = ok ? null : apiErrorMessage(res, 'Không thể bắt đầu chuyến đi.');
+    actionError = ok
+        ? null
+        : apiErrorMessage(res, 'Không thể bắt đầu chuyến đi.');
     return ok;
   }
 

@@ -9,7 +9,6 @@ File cấp gốc:
 - `received_order_provider.dart`: provider cho màn hình nhận đơn.
 
 Thư mục con:
-- `broker/`: provider cho luồng đẩy đơn / tạo đơn.
 - `driver/`: provider riêng cho các màn hình driver.
 - `kyc/`: provider cho KYC và face detection.
 - `routes/`: provider cho đăng ký tuyến.
@@ -25,7 +24,6 @@ Top-level files:
 - `received_order_provider.dart`: provider for the receive-order screen.
 
 Subfolders:
-- `broker/`: providers for pushed-ride creation flows.
 - `driver/`: providers dedicated to driver screens.
 - `kyc/`: providers for KYC and face detection.
 - `routes/`: providers for route registration.

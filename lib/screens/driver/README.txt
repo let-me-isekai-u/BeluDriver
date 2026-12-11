@@ -4,8 +4,7 @@ Thư mục này chứa các màn hình nghiệp vụ chính của tài xế.
 
 Ý nghĩa các file:
 - `activity_history.dart`: màn hình hoạt động, gồm đang diễn ra, lịch sử, đơn đã đẩy.
-- `driver_booking_confirm.dart`: xác nhận thông tin trước khi tạo / đẩy đơn.
-- `driver_booking_screen.dart`: form nhập thông tin để đẩy đơn.
+- `driver_booking_screen.dart`: gửi đơn môi giới bốn trường để quản trị viên duyệt.
 - `driver_home.dart`: màn hình home chính của tài xế.
 - `driver_login_screen.dart`: màn hình đăng nhập.
 - `driver_profile.dart`: hồ sơ tài xế, tài chính, trạng thái tài khoản.
@@ -26,8 +25,7 @@ This folder contains the main business screens for the driver workflow.
 
 File purposes:
 - `activity_history.dart`: activity screen with ongoing rides, history, and pushed rides.
-- `driver_booking_confirm.dart`: confirmation screen before creating/pushing a ride.
-- `driver_booking_screen.dart`: form screen for pushing a ride.
+- `driver_booking_screen.dart`: submits the four-field broker request for admin review.
 - `driver_home.dart`: main driver home screen.
 - `driver_login_screen.dart`: login screen.
 - `driver_profile.dart`: driver profile, finance, and account status screen.

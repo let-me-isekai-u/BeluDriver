@@ -1,8 +1,3 @@
-import 'package:beludriver_app/models/broker_ride_models.dart';
-import 'package:beludriver_app/models/location_models.dart';
-import 'package:beludriver_app/providers/broker/order_form_provider.dart';
-import 'package:beludriver_app/screens/driver/driver_booking_confirm.dart';
-import 'package:beludriver_app/screens/driver/driver_booking_screen.dart';
 import 'package:beludriver_app/screens/driver/driver_home.dart';
 import 'package:beludriver_app/screens/driver/driver_register_screen.dart';
 import 'package:beludriver_app/screens/chat_to_order/chat_group_list_screen.dart';
@@ -12,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -130,145 +124,5 @@ void main() {
         return http.Response('{"code":"00","data":[]}', 200);
       }),
     );
-  });
-
-  testWidgets('TC_CreateOrder_10/11 date and time selections remain visible', (
-    tester,
-  ) async {
-    await show(tester, const DriverBookingScreen());
-    final context = tester.element(find.text('Đẩy đơn'));
-    final form = context.read<OrderFormProvider>();
-    final futureDate = DateTime.now().add(const Duration(days: 2));
-    form.setPickupDate(futureDate);
-    form.setPickupTime(const TimeOfDay(hour: 9, minute: 5));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.widgetWithText(TextField, '09:05'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(
-      tester
-          .widget<TextField>(find.widgetWithText(TextField, '09:05'))
-          .style
-          ?.color,
-      Brand.ink,
-    );
-    await tester.ensureVisible(find.widgetWithText(TextField, '09:05'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find
-          .ancestor(
-            of: find.widgetWithText(TextField, '09:05'),
-            matching: find.byType(GestureDetector),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xong'));
-    await tester.pumpAndSettle();
-    expect(form.pickupTimeController.text, '09:05');
-    await tester.ensureVisible(
-      find.widgetWithText(TextField, form.formatDate(futureDate)),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find
-          .ancestor(
-            of: find.widgetWithText(TextField, form.formatDate(futureDate)),
-            matching: find.byType(GestureDetector),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    expect(form.pickupDateController.text, form.formatDate(futureDate));
-  });
-
-  testWidgets('TC_CreateOrder_13 displays complete trip with readable values', (
-    tester,
-  ) async {
-    final request = CreateBrokerRideRequest(
-      from: RidePointPayload.placeId('from'),
-      to: RidePointPayload.placeId('to'),
-      fromDisplayAddress: 'Nội Bài',
-      toDisplayAddress: 'Hà Nội',
-      type: BrokerRideType.passenger,
-      customerName: 'Khách QA',
-      customerPhone: '0912345678',
-      quantity: 2,
-      pickupTime: '2026-12-20T09:05:00',
-      offerPrice: 200000,
-      creatorEarn: 180000,
-      note: 'Hành lý',
-      groupId: 7,
-    );
-    await show(tester, DriverBookingConfirmScreen(request: request));
-    for (final value in [
-      'Chở người',
-      '2',
-      'Khách QA',
-      '0912345678',
-      'Hành lý',
-      '20/12/2026 - 09:05',
-      'Nội Bài',
-      'Hà Nội',
-    ]) {
-      expect(find.text(value), findsOneWidget);
-      expect(tester.widget<Text>(find.text(value)).style?.color, Brand.ink);
-    }
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('TC_CreateOrder_06/07 dropdown and suggestions keep selections', (
-    tester,
-  ) async {
-    await show(tester, const DriverBookingScreen());
-    final form = tester.element(find.text('Đẩy đơn')).read<OrderFormProvider>();
-    await tester.scrollUntilVisible(
-      find.byType(DropdownButtonFormField<int>),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bao xe 7 chỗ').last);
-    await tester.pumpAndSettle();
-    expect(form.selectedType, BrokerRideType.charter7Seats);
-    expect(
-      tester
-          .widget<DropdownButtonFormField<int>>(
-            find.byType(DropdownButtonFormField<int>),
-          )
-          .decoration
-          .labelText,
-      'Loại chuyến',
-    );
-    form.fromSuggestions = [
-      TrackAsiaAutocompleteSuggestion.fromJson({
-        'placeId': 'airport',
-        'name': 'Sân bay QA',
-        'address': 'Sóc Sơn',
-      }),
-    ];
-    form.setPickupTime(const TimeOfDay(hour: 9, minute: 5));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Sân bay QA'),
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(
-      tester.widget<Text>(find.text('Sân bay QA')).style?.color,
-      Brand.ink,
-    );
-    await tester.tap(find.text('Sân bay QA'));
-    await tester.pumpAndSettle();
-    expect(form.selectedFromPoint?.placeId, 'airport');
-    expect(form.fromAddressController.text, 'Sân bay QA, Sóc Sơn');
-    expect(tester.takeException(), isNull);
   });
 }

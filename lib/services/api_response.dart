@@ -48,6 +48,14 @@ http.Response connectionFailure(Object error, {String? message}) {
 
 final _pendingKeys = <(String, String, Uri, String?), String>{};
 
+String createIdempotencyKey() {
+  final random = Random.secure();
+  return List.generate(
+    16,
+    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+}
+
 Future<http.Response> sendFinancialCommand(
   String method,
   Uri url,
@@ -57,14 +65,7 @@ Future<http.Response> sendFinancialCommand(
 }) async {
   final operation = (SessionAuth.operationSession(token), method, url, body);
   final key =
-      idempotencyKey ??
-      _pendingKeys.putIfAbsent(operation, () {
-        final random = Random.secure();
-        return List.generate(
-          16,
-          (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-        ).join();
-      });
+      idempotencyKey ?? _pendingKeys.putIfAbsent(operation, createIdempotencyKey);
   final request = http.Request(method, url);
   request.headers.addAll({
     'Authorization': 'Bearer $token',

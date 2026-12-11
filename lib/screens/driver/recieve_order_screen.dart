@@ -5,6 +5,7 @@ import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:provider/provider.dart';
 
 import '../../app_theme.dart';
+import '../../models/broker_ride_models.dart';
 import '../../models/waiting_ride_model.dart';
 import '../../providers/received_order_provider.dart';
 import '../../widgets/driver_ui.dart';
@@ -493,7 +494,9 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
                         if (shouldShowRideTypeOrQuantityText)
                           DriverPill(
                             label: rideTypeOrQuantityText,
-                            icon: Icons.event_seat_rounded,
+                            icon: provider.extractRideType(ride) == BrokerRideType.cargo
+                                ? Icons.local_shipping_outlined
+                                : Icons.event_seat_rounded,
                           ),
                         if (shouldShowPaymentMethod)
                           DriverPill(

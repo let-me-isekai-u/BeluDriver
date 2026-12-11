@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app_theme.dart';
+import '../../models/broker_submission.dart';
 import '../../models/driver/broker_rides_model.dart';
 import '../../models/driver/ride_model.dart';
 import '../../providers/driver/activity_history_provider.dart';
@@ -84,7 +85,10 @@ class _ActivityViewState extends State<_ActivityView>
     }
   }
 
-  Future<void> _handleCancelBrokerRide(BrokerRideItem ride) async {
+  Future<void> _handleCancelBrokerRide(
+    String code,
+    Future<bool> Function(ActivityHistoryProvider) cancel,
+  ) async {
     final theme = Theme.of(context);
     if (!mounted) return;
 
@@ -100,7 +104,7 @@ class _ActivityViewState extends State<_ActivityView>
           ),
         ),
         content: Text(
-          "Bạn chắc chắn muốn huỷ đơn ${ride.code} không?",
+          "Bạn chắc chắn muốn huỷ đơn $code không?",
           style: const TextStyle(color: Brand.ink),
         ),
         actions: [
@@ -134,7 +138,7 @@ class _ActivityViewState extends State<_ActivityView>
     );
 
     try {
-      final success = await provider.cancelBrokerRide(ride);
+      final success = await cancel(provider);
       navigator.pop();
 
       if (success) {
@@ -142,7 +146,7 @@ class _ActivityViewState extends State<_ActivityView>
         await ActionSuccessPopup.show(
           context,
           title: 'Huỷ đơn thành công',
-          message: 'Đơn ${ride.code} đã được huỷ thành công.',
+          message: 'Đơn $code đã được huỷ thành công.',
         );
       } else {
         messenger.showSnackBar(
@@ -261,11 +265,11 @@ class _ActivityViewState extends State<_ActivityView>
     });
   }
 
-  void _navigateBrokerToDetail(BrokerRideItem ride) {
+  void _navigateBrokerToDetail(int rideId) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RideDetailScreen(rideId: ride.rideId, rideSource: 2),
+        builder: (_) => RideDetailScreen(rideId: rideId, rideSource: 2),
       ),
     ).then((_) async {
       if (!mounted) return;
@@ -411,38 +415,147 @@ class _ActivityViewState extends State<_ActivityView>
       );
     }
 
-    if (provider.brokerRides.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: provider.fetchBrokerRides,
-        child: ListView(
-          physics: const ClampingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
+    final submissions = provider.visibleBrokerSubmissions;
+    final rides = provider.brokerRides;
+    final error = provider.brokerSubmissionError;
+    final submissionsByRideId = provider.submissionsByBrokerRideId;
+    final records = [
+      for (final item in submissions)
+        (date: item.createdDate, card: () => _buildBrokerSubmissionCard(item)),
+      for (final ride in rides)
+        (
+          date: ride.createdAt,
+          card: () => _buildBrokerRideCard(
+            ride,
+            theme,
+            submission: submissionsByRideId[ride.rideId],
           ),
-          padding: _listPadding(context),
-          children: [
-            const SizedBox(height: 48),
-            const DriverEmptyState(
-              icon: Icons.move_down_rounded,
-              title: "Chưa có đơn nào được đẩy",
-              message: "Đơn bạn đẩy sẽ hiện ở đây.",
-            ),
-          ],
         ),
-      );
-    }
-
+    ]..sort((a, b) => b.date.compareTo(a.date));
     return RefreshIndicator(
       onRefresh: provider.fetchBrokerRides,
-      child: ListView.builder(
+      child: CustomScrollView(
         physics: const ClampingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
-        padding: _listPadding(context),
-        itemCount: provider.brokerRides.length + 2,
-        itemBuilder: (context, index) {
-          if (index < 2) return const SizedBox.shrink();
-          return _buildBrokerRideCard(provider.brokerRides[index - 2], theme);
-        },
+        slivers: [
+          SliverPadding(
+            padding: _listPadding(context),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                if (error != null)
+                  SliverToBoxAdapter(
+                    child: ListTile(
+                      title: Text(error),
+                      trailing: TextButton(
+                        onPressed: provider.fetchBrokerRides,
+                        child: const Text('Tải lại'),
+                      ),
+                    ),
+                  ),
+                if (records.isEmpty && error == null)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 48),
+                      child: DriverEmptyState(
+                        icon: Icons.move_down_rounded,
+                        title: 'Chưa có đơn nào được đẩy',
+                        message: 'Đơn bạn đẩy sẽ hiện ở đây.',
+                      ),
+                    ),
+                  ),
+                SliverList.builder(
+                  itemCount: records.length,
+                  itemBuilder: (context, index) => records[index].card(),
+                ),
+                if (provider.hasMoreBrokerSubmissions)
+                  SliverToBoxAdapter(
+                    child: TextButton(
+                      onPressed: provider.isLoadingMoreBrokerSubmissions
+                          ? null
+                          : provider.loadMoreBrokerSubmissions,
+                      child: Text(provider.isLoadingMoreBrokerSubmissions
+                          ? 'Đang tải…' : 'Xem thêm đơn đã gửi'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBrokerSubmissionCard(BrokerSubmission submission) {
+    final statusColor = submission.status == 1
+        ? Brand.success
+        : _brokerStatusColor(submission.status);
+    return DriverSectionCard(
+      title: submission.code,
+      subtitle: _formatDateTime(submission.createdDate.toLocal()),
+      trailing: DriverPill(label: submission.statusLabel, color: statusColor),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(submission.note, maxLines: 3, overflow: TextOverflow.ellipsis),
+          if (submission.rejectionReason case final String reason) ...[
+            const SizedBox(height: 8),
+            Text('Lý do từ chối: $reason'),
+          ],
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: () => _showBrokerSubmission(submission),
+                child: const Text('Xem đơn gửi'),
+              ),
+              if (submission.brokerRideId case final int rideId)
+                TextButton(
+                  onPressed: () => _navigateBrokerToDetail(rideId),
+                  child: const Text('Xem chuyến'),
+                ),
+              if (submission.isPending)
+                TextButton(
+                  onPressed: () => _handleCancelBrokerRide(
+                    submission.code,
+                    (provider) => provider.cancelBrokerSubmission(submission),
+                  ),
+                  child: const Text('Hủy đơn'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showBrokerSubmission(BrokerSubmission submission) {
+    final theme = Theme.of(context);
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Đơn ${submission.code}'),
+        scrollable: true,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(submission.statusLabel),
+            const SizedBox(height: 12),
+            _miniInfo(theme, 'SĐT khách', submission.customerPhone),
+            const SizedBox(height: 12),
+            _miniInfo(theme, 'Mô tả đơn', submission.note),
+            const SizedBox(height: 12),
+            _miniInfo(theme, 'Giá chào', _formatMoney(submission.offerPrice)),
+            const SizedBox(height: 12),
+            _miniInfo(theme, 'Tiền cắt', _formatMoney(submission.creatorEarn)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Đóng'),
+          ),
+        ],
       ),
     );
   }
@@ -694,7 +807,11 @@ class _ActivityViewState extends State<_ActivityView>
     );
   }
 
-  Widget _buildBrokerRideCard(BrokerRideItem ride, ThemeData theme) {
+  Widget _buildBrokerRideCard(
+    BrokerRideItem ride,
+    ThemeData theme, {
+    BrokerSubmission? submission,
+  }) {
     final statusColor = _brokerStatusColor(ride.status);
     final statusText = _brokerStatusText(ride.status);
     final canCancel = ride.status == 0 || ride.status == 1;
@@ -719,7 +836,7 @@ class _ActivityViewState extends State<_ActivityView>
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => _navigateBrokerToDetail(ride),
+          onTap: () => _navigateBrokerToDetail(ride.rideId),
           borderRadius: BorderRadius.circular(24),
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -816,6 +933,11 @@ class _ActivityViewState extends State<_ActivityView>
                     ],
                   ),
                 ),
+                if (submission != null)
+                  TextButton(
+                    onPressed: () => _showBrokerSubmission(submission),
+                    child: const Text('Xem đơn gửi'),
+                  ),
                 if (canCancel) ...[
                   const SizedBox(height: 16),
                   SizedBox(
@@ -823,7 +945,10 @@ class _ActivityViewState extends State<_ActivityView>
                     child: OutlinedButton.icon(
                       onPressed: context.watch<ActivityHistoryProvider>().isLoadingBroker
                           ? null
-                          : () => _handleCancelBrokerRide(ride),
+                          : () => _handleCancelBrokerRide(
+                                ride.code,
+                                (provider) => provider.cancelBrokerRide(ride),
+                              ),
                       icon: const Icon(Icons.cancel_outlined),
                       label: const Text("Huỷ đơn đã đẩy"),
                       style: OutlinedButton.styleFrom(

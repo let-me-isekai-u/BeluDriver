@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_theme.dart';
+import '../../models/broker_ride_models.dart';
 import '../../models/driver/ride_detail_model.dart';
 import '../../providers/driver/ride_detail_provider.dart';
 import '../../widgets/driver_ui.dart';
@@ -420,7 +421,8 @@ class _RideDetailView extends StatelessWidget {
       child: Column(
         children: [
           _detailRow(theme, "Hành trình dự kiến", routeEstimateLabel(ride.routeDistanceM, ride.routeDurationS)),
-          _detailRow(theme, "Số lượng", ride.quantity.toString()),
+          if (rideSource != 2 || ride.type != BrokerRideType.cargo)
+            _detailRow(theme, "Số lượng", ride.quantity.toString()),
           _detailRow(theme, "Thời gian đón", _formatDate(ride.pickupTime)),
           _detailRow(
             theme,

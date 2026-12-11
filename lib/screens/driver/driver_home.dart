@@ -106,6 +106,7 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
   int _currentIndex = 2;
   bool _didTryShowPopup = false;
   int _activityScreenSeed = 0;
+  int _initialActivityTab = 0;
 
   static const String _depositPopupShownKey =
       'hasShownKycDepositRequirementPopup';
@@ -300,10 +301,11 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
   }
 
 
-  void _navigateToActivityOngoingTab() {
+  void _navigateToActivityTab(int tab) {
     if (!mounted) return;
     setState(() {
       _activityScreenSeed++;
+      _initialActivityTab = tab;
       _currentIndex = 3;
     });
   }
@@ -404,9 +406,9 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
 
     final List<Widget> screens = [
       RecieveOrderScreen(
-        onReceiveSuccessNavigateToActivity: _navigateToActivityOngoingTab,
+        onReceiveSuccessNavigateToActivity: () => _navigateToActivityTab(0),
       ),
-      DriverBookingScreen(onGoToPushedOrdersTab: _navigateToActivityOngoingTab),
+      DriverBookingScreen(onGoToPushedOrdersTab: () => _navigateToActivityTab(2)),
       _HomeDashboard(
         profile: homeProvider.profile,
         isLoading: homeProvider.isLoadingProfile,
@@ -416,7 +418,7 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
       ),
       ActivityScreen(
         key: ValueKey('activity_$_activityScreenSeed'),
-        initialTabIndex: 0,
+        initialTabIndex: _initialActivityTab,
       ),
       const DriverProfileScreen(),
     ];

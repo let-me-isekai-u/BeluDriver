@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/broker_ride_models.dart';
 import '../../models/driver_chat_broker_ride_meta_model.dart';
 import '../../models/driver_chat_message_model.dart';
 import '../../providers/chat_provider.dart';
@@ -213,51 +214,18 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
     }
   }
 
-  Future<void> _openCreateRide(ChatProvider provider) async {
+  Future<void> _openCreateRide() async {
     if (_accessToken.isEmpty || _isOpeningCreateRide) return;
 
     setState(() => _isOpeningCreateRide = true);
 
     try {
-      final resolvedGroupId =
-          provider.groupId ??
-          await provider.ensurePrimaryGroup(forceRefresh: true);
-
-      if (!mounted) return;
-
-      if (resolvedGroupId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Nhóm chat chưa sẵn sàng để đẩy đơn.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      final created = await Navigator.push<bool>(
+      await Navigator.push<bool>(
         context,
         MaterialPageRoute(
-          builder: (_) => DriverBookingScreen(
-            groupId: resolvedGroupId,
-            closeOnSuccess: true,
-          ),
+          builder: (_) => const DriverBookingScreen(closeOnSuccess: true),
         ),
       );
-
-      if (!mounted || created != true) return;
-
-      await provider.loadMessages(groupId: resolvedGroupId, autoMarkRead: true);
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đơn đã được đẩy vào nhóm chat.'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      _scrollToBottom();
     } finally {
       if (mounted) {
         setState(() => _isOpeningCreateRide = false);
@@ -604,10 +572,8 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
           ),
         if (_accessToken.isNotEmpty)
           IconButton(
-            tooltip: 'Đẩy đơn vào nhóm',
-            onPressed: _isOpeningCreateRide
-                ? null
-                : () => _openCreateRide(provider),
+            tooltip: 'Gửi đơn duyệt',
+            onPressed: _isOpeningCreateRide ? null : _openCreateRide,
             icon: const Icon(Icons.add_box_rounded, color: Colors.white),
           ),
       ],
@@ -1028,6 +994,13 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
                             : _formatFullTime(ride.pickupTime!),
                       ),
                       _buildCompactInfoRow(
+                        icon: ride.type == BrokerRideType.cargo
+                            ? Icons.local_shipping_outlined
+                            : Icons.directions_car_outlined,
+                        label: 'Loại chuyến',
+                        value: BrokerRideType.summaryOf(ride.type, ride.quantity),
+                      ),
+                      _buildCompactInfoRow(
                         icon: Icons.payments_rounded,
                         label: 'Giá tiền',
                         value: _formatMoney(ride.offerPrice),
@@ -1275,9 +1248,7 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
               padding: const EdgeInsets.only(right: 8, bottom: 2),
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: _isOpeningCreateRide
-                    ? null
-                    : () => _openCreateRide(provider),
+                onTap: _isOpeningCreateRide ? null : _openCreateRide,
                 child: Container(
                   width: 38,
                   height: 38,

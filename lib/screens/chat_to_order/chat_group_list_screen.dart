@@ -89,7 +89,7 @@ class _DriverChatGroupListView extends StatelessWidget {
           ),
         ),
         title: const Text(
-          'Nhóm Chat Tuyến',
+          'Nhóm chat tài xế',
           style: TextStyle(color: beluAccentGold, fontWeight: FontWeight.bold),
         ),
       ),
@@ -187,7 +187,9 @@ class _GroupCard extends StatelessWidget {
     final title = group.name?.trim().isNotEmpty == true
         ? group.name!.trim()
         : 'Nhóm chat tài xế';
-    final provinceName = group.provinceName?.trim();
+    final audienceLabel = group.audienceType == 1
+        ? 'Nhóm chung'
+        : group.provinceName?.trim();
     final subtitle = group.description?.trim();
     final preview = group.lastMessagePreview?.trim();
 
@@ -268,10 +270,10 @@ class _GroupCard extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (provinceName != null && provinceName.isNotEmpty)
+                        if (audienceLabel != null && audienceLabel.isNotEmpty)
                           _ChipLabel(
                             icon: Icons.route_rounded,
-                            label: provinceName,
+                            label: audienceLabel,
                             fg: Brand.b700,
                             bg: Brand.b700.withValues(alpha: 0.10),
                           ),
