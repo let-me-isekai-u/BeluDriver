@@ -424,6 +424,8 @@ class _RideDetailView extends StatelessWidget {
           if (rideSource != 2 || ride.type != BrokerRideType.cargo)
             _detailRow(theme, "Số lượng", ride.quantity.toString()),
           _detailRow(theme, "Thời gian đón", _formatDate(ride.pickupTime)),
+          if (ride.cancellationReasonLabel case final reason?)
+            _detailRow(theme, "Lý do hủy", reason),
           _detailRow(
             theme,
             "Ghi chú",

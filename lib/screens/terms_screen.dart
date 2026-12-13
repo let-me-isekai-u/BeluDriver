@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/support_contact.dart';
+import '../widgets/client_usage_consent.dart';
 
 class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key});
@@ -54,7 +55,12 @@ Mọi sự cố, trễ giờ hoặc mất mát phát sinh trong chuyến đi đ�
 Belucar có quyền điều chỉnh hoặc tạm ngừng dịch vụ mà không cần báo trước.
 Các thay đổi về điều khoản sẽ được thông báo trong ứng dụng; việc tiếp tục sử dụng được xem là đồng ý với các thay đổi đó.
 
-7. Hỗ trợ
+7. Quyền riêng tư và thống kê thiết bị
+$usagePrivacy
+
+$usageRetention
+
+8. Hỗ trợ
 Mọi thắc mắc hoặc cần hỗ trợ, vui lòng liên hệ: 
 Số điện thoại: $supportPhone
 Email: hotro@datxedongduong.com

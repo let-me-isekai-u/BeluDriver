@@ -706,6 +706,13 @@ class _ActivityViewState extends State<_ActivityView>
                     ),
                   ],
                 ),
+                if (ride.cancellationReasonLabel case final reason?) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Lý do hủy: $reason',
+                    style: theme.textTheme.bodySmall?.copyWith(color: Brand.inkMuted),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -896,6 +903,13 @@ class _ActivityViewState extends State<_ActivityView>
                     ],
                   ),
                 ),
+                if (ride.cancellationReasonLabel case final reason?) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Lý do hủy: $reason',
+                    style: theme.textTheme.bodySmall?.copyWith(color: Brand.inkMuted),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 _buildLocationLine(
                   theme,

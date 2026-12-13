@@ -160,39 +160,7 @@ void main() {
     expect(dateCooldown.retryAt, DateTime.utc(2035));
   });
 
-  testWidgets(
-    'driver expiry preserves vehicle routes, then redirects on exit',
-    (tester) async {
-      final navigation = DriverSessionNavigation();
-      final key = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: key,
-          navigatorObservers: [navigation],
-          routes: {
-            '/': (_) => const Scaffold(body: Text('driver-home')),
-            '/login': (_) => const Scaffold(body: Text('driver-login')),
-          },
-        ),
-      );
-      key.currentState!.push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: carrierRouteName),
-          builder: (_) => const Scaffold(body: Text('vehicle-home')),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await TokenStorage.instance.clear();
-      navigation.driverExpired();
-      await tester.pumpAndSettle();
-      expect(find.text('vehicle-home'), findsOneWidget);
-      key.currentState!.pop();
-      await tester.pumpAndSettle();
-      expect(find.text('driver-login'), findsOneWidget);
-    },
-  );
-
-  // Last: the server cooldown intentionally survives local logout.
+  // Last network test. The server cooldown intentionally survives logout.
   test('429 blocks new requests and preserves both sessions', () async {
     await login();
     var calls = 0;
@@ -221,4 +189,45 @@ void main() {
     expect(await TokenStorage.instance.readVehicleSession(), isNotNull);
     expect(await TokenStorage.instance.readAccessToken(), 'driver-token');
   });
+
+  // Keep the fake widget clock separate from subsequent network fixtures.
+  testWidgets(
+    'driver expiry preserves vehicle routes, then redirects on exit',
+    (tester) async {
+      final navigation = DriverSessionNavigation();
+      final key = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: key,
+          navigatorObservers: [navigation],
+          routes: {
+            '/': (_) => const Scaffold(body: Text('driver-home')),
+            '/login': (_) => const Scaffold(body: Text('driver-login')),
+          },
+        ),
+      );
+      key.currentState!.push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: carrierRouteName),
+          builder: (_) => const Scaffold(body: Text('vehicle-home')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // setUp seeded the serialized storage queue outside the widget's fake clock.
+      // Yield one real event turn to the storage queue, then flush widget microtasks.
+      Future<void> settleNavigation() async {
+        await tester.pumpAndSettle();
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.runAsync(TokenStorage.instance.clear);
+      navigation.driverExpired();
+      await settleNavigation();
+      expect(find.text('vehicle-home'), findsOneWidget);
+      key.currentState!.pop();
+      await settleNavigation();
+      expect(find.text('driver-login'), findsOneWidget);
+    },
+  );
 }

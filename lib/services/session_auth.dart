@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -12,6 +13,9 @@ class SessionAuth {
   static final Map<String, String> _rotated = {};
   static final Map<String, String> _sessionIds = {};
   static void Function()? onExpired;
+  // No token or account data on this asynchronous signal.
+  static final _renewed = StreamController<void>.broadcast();
+  static Stream<void> get renewed => _renewed.stream;
 
   static String operationSession(String token) => _sessionIds[token] ?? token;
 
@@ -102,6 +106,7 @@ class SessionAuth {
         if (_rotated[old] == access) _rotated[old] = nextAccess;
       }
       if (access != null) _rotated[access] = nextAccess;
+      _renewed.add(null);
       return nextAccess;
     } finally {
       client.close();

@@ -1,3 +1,5 @@
+import '../ride_cancellation_reason.dart';
+
 import '../broker_ride_models.dart';
 
 class RideDetailModel {
@@ -6,6 +8,7 @@ class RideDetailModel {
   final int? routeDistanceM;
   final int? routeDurationS;
   final int status;
+  final String? cancellationReason;
   final double price;
   final double netIncome;
   final int type;
@@ -35,6 +38,7 @@ class RideDetailModel {
     this.routeDistanceM,
     this.routeDurationS,
     required this.status,
+    this.cancellationReason,
     required this.price,
     required this.netIncome,
     required this.type,
@@ -54,6 +58,9 @@ class RideDetailModel {
     required this.createdAt,
     required this.quantity,
   });
+
+  String? get cancellationReasonLabel =>
+      rideCancellationReasonLabel(status, cancellationReason);
 
   factory RideDetailModel.fromJson(Map<String, dynamic> json) {
     String pickCustomerName() {
@@ -100,6 +107,7 @@ class RideDetailModel {
       routeDurationS: (json['routeDurationS'] as num?)?.toInt(),
       code: (json['code'] ?? '').toString(),
       status: _parseInt(json['status']),
+      cancellationReason: json['cancellationReason']?.toString(),
       price: _parseDouble(json['price']),
       netIncome: _parseDouble(json['netIncome'] ?? json['net_income']),
       type: _parseInt(json['type'], defaultValue: 1),

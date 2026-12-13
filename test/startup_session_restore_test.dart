@@ -189,24 +189,7 @@ void main() {
     expect(await storage.readVehicleSession(), isNotNull);
   });
 
-  testWidgets('restored root vehicle Home can return to normal Login', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: const CarrierVehicleHomeScreen(initialRuns: []),
-        routes: {'/login': (_) => const Scaffold(body: Text('normal-login'))},
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Quay lại'));
-    await tester.pumpAndSettle();
-    expect(find.text('normal-login'), findsOneWidget);
-    expect((await ActiveSessionMode.readOrder()).first, SessionMode.driver);
-    expect(await storage.readVehicleSession(), isNotNull);
-  });
-
-  // Last: a server cooldown deliberately survives local logout/re-entry.
+  // Last network test. The server cooldown intentionally survives logout.
   test(
     '429 during startup neither falls back nor deletes either session',
     () async {
@@ -236,4 +219,25 @@ void main() {
       expect(await storage.readAccessToken(), 'driver-startup');
     },
   );
+
+  // Keep the fake widget clock separate from subsequent network fixtures.
+  testWidgets('restored root vehicle Home can return to normal Login', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const CarrierVehicleHomeScreen(initialRuns: []),
+        routes: {'/login': (_) => const Scaffold(body: Text('normal-login'))},
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quay lại'));
+    // The mode and storage queues were initialized in the real async setUp.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('normal-login'), findsOneWidget);
+    final order = await tester.runAsync(ActiveSessionMode.readOrder);
+    expect(order!.first, SessionMode.driver);
+    expect(await tester.runAsync(storage.readVehicleSession), isNotNull);
+  });
 }

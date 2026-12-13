@@ -1,3 +1,5 @@
+import '../ride_cancellation_reason.dart';
+
 //Model dùng cho API 24
 import 'dart:convert';
 
@@ -46,6 +48,7 @@ class BrokerRideItem {
 
   final num price;
   final int status;
+  final String? cancellationReason;
   final String paymentMethod;
   final int type;
   final int? quantity;
@@ -67,10 +70,14 @@ class BrokerRideItem {
     required this.toAddress,
     required this.price,
     required this.status,
+    this.cancellationReason,
     required this.paymentMethod,
     required this.type,
     required this.quantity,
   });
+
+  String? get cancellationReasonLabel =>
+      rideCancellationReasonLabel(status, cancellationReason);
 
   static DateTime? _parseNullableDateTime(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
@@ -138,6 +145,7 @@ class BrokerRideItem {
       ]),
       price: (json['price'] as num?) ?? 0,
       status: int.tryParse(json['status']?.toString() ?? '0') ?? 0,
+      cancellationReason: json['cancellationReason']?.toString(),
       paymentMethod: (json['paymentMethod'] ?? '').toString(),
       type: int.tryParse(json['type']?.toString() ?? '1') ?? 1,
       quantity: int.tryParse(json['quantity']?.toString() ?? ''),

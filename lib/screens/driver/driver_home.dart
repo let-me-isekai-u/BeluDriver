@@ -15,6 +15,8 @@ import '../../providers/home_provider.dart';
 import '../../providers/driver/deposit_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/api_response.dart';
+import '../../services/client_usage.dart';
+import '../../widgets/client_usage_consent.dart';
 import '../../validation/withdrawal_validation.dart';
 import '../../widgets/driver_ui.dart';
 import '../chat_to_order/chat_group_list_screen.dart';
@@ -41,6 +43,7 @@ class DriverHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(lazy: false, create: (_) => ClientUsage()..start()),
         ChangeNotifierProvider(create: (_) => HomeProvider()..initialize()),
         ChangeNotifierProvider(create: (_) => DepositProvider()),
       ],
@@ -568,6 +571,7 @@ class _HomeDashboard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeroCard(context, wallet, routeCount, canReceiveRide),
+            const ClientUsagePrompt(),
             const SizedBox(height: 16),
             if (!canReceiveRide || !homeProvider.hasRegisteredRoute) ...[
               _buildStatusBanner(context),

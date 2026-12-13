@@ -1,3 +1,5 @@
+import '../ride_cancellation_reason.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -22,6 +24,7 @@ class RideModel {
   final double price;
   final double netIncome;
   final int status;
+  final String? cancellationReason;
   final String paymentMethod;
   final int type;
   final int? quantity;
@@ -44,11 +47,15 @@ class RideModel {
     required this.price,
     required this.netIncome,
     required this.status,
+    this.cancellationReason,
     required this.paymentMethod,
     required this.type,
     required this.quantity,
     required this.rideSource,
   });
+
+  String? get cancellationReasonLabel =>
+      rideCancellationReasonLabel(status, cancellationReason);
 
   factory RideModel.fromJson(Map<String, dynamic> json) {
     final from = _asMap(json['from']);
@@ -97,6 +104,7 @@ class RideModel {
       netIncome: _parseDouble(json['netIncome'] ?? json['net_income']),
 
       status: _parseInt(json['status'], defaultValue: -1),
+      cancellationReason: json['cancellationReason']?.toString(),
       paymentMethod: (json['paymentMethodText'] ?? json['paymentMethod'] ?? '')
           .toString(),
       type: _parseInt(json['type'], defaultValue: 1),

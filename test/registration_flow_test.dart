@@ -98,6 +98,7 @@ void main() {
           expect(jsonDecode(await stream.bytesToString()), {
             'ownerType': 2,
             'purpose': 'register',
+            'channel': 'sms',
             'email': 'driver@example.invalid',
             'phone': '0912345678',
           });
