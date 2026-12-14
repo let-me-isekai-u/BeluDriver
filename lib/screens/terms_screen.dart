@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../config/support_contact.dart';
-import '../widgets/client_usage_consent.dart';
 
 class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key});
@@ -56,9 +55,9 @@ Belucar có quyền điều chỉnh hoặc tạm ngừng dịch vụ mà không 
 Các thay đổi về điều khoản sẽ được thông báo trong ứng dụng; việc tiếp tục sử dụng được xem là đồng ý với các thay đổi đó.
 
 7. Quyền riêng tư và thống kê thiết bị
-$usagePrivacy
+Khi bạn mở ứng dụng với phiên đăng nhập, ứng dụng gửi loại thiết bị, hãng, mẫu máy, hệ điều hành và phiên bản ứng dụng tới máy chủ Xe Đông Dương. Thông tin và thời điểm sử dụng được gắn với tài khoản để thống kê nội bộ và cải thiện dịch vụ.
 
-$usageRetention
+Dữ liệu theo ngày được lưu tối đa 365 ngày. Hồ sơ thiết bị được xóa sau 365 ngày không hoạt động hoặc khi bạn xóa tài khoản.
 
 8. Hỗ trợ
 Mọi thắc mắc hoặc cần hỗ trợ, vui lòng liên hệ: 

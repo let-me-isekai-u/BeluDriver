@@ -15,7 +15,6 @@ import '../../providers/driver/profile_provider.dart';
 import '../../providers/routes/register_route_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/client_usage.dart';
-import '../../widgets/client_usage_consent.dart';
 import '../../widgets/driver_ui.dart';
 import '../change_password_screen.dart';
 import '../popup_list/withdraw_request_failed_popup.dart';
@@ -26,7 +25,7 @@ import 'driver_update_profile_screen.dart';
 import 'wallet_history_screen.dart';
 import '../../ui/ui.dart';
 
-enum _DriverSettingsAction { changeRoute, editProfile, changePassword, privacy, deleteAccount }
+enum _DriverSettingsAction { changeRoute, editProfile, changePassword, deleteAccount }
 
 class DriverProfileScreen extends StatelessWidget {
   const DriverProfileScreen({super.key});
@@ -1492,9 +1491,6 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
               MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
             );
             break;
-          case _DriverSettingsAction.privacy:
-            await showUsageConsent(context);
-            break;
           case _DriverSettingsAction.deleteAccount:
             _showDeleteDialog(context, theme, provider);
             break;
@@ -1508,8 +1504,6 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
         item(_DriverSettingsAction.changePassword, Icons.lock_reset_rounded,
             'Đổi mật khẩu'),
         const PopupMenuDivider(),
-        item(_DriverSettingsAction.privacy, Icons.privacy_tip_outlined,
-            'Quyền riêng tư'),
         item(_DriverSettingsAction.deleteAccount, Icons.delete_outline_rounded,
             'Xoá tài khoản', destructive: true),
       ],
