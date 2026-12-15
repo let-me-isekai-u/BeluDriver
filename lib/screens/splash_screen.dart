@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:beludriver_app/services/token_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
@@ -48,14 +49,30 @@ class _SplashScreenState extends State<SplashScreen> {
     unawaited(_checkAuth());
     // Notification permissions must not gate playback or session validation.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(
-        FirebaseNotificationService.init().catchError((Object error) {
-          debugPrint(
-            'Notification initialization unavailable: ${error.runtimeType}',
-          );
-        }),
-      );
+      unawaited(_startOptionalServices());
     });
+  }
+
+  Future<void> _startOptionalServices() async {
+    try {
+      await FirebaseNotificationService.init();
+    } catch (error) {
+      debugPrint(
+        'Notification initialization unavailable: ${error.runtimeType}',
+      );
+    }
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        await const MethodChannel(
+          'com.beludriver.beluga/meta_app_events',
+        ).invokeMethod<void>('start');
+      } on PlatformException catch (error) {
+        debugPrint('Meta App Events initialization unavailable: ${error.code}');
+      } on MissingPluginException {
+        debugPrint('Meta App Events channel unavailable');
+      }
+    }
   }
 
   Future<void> _startVideo() async {

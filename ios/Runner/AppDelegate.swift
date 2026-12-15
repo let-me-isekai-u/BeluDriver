@@ -1,12 +1,33 @@
+import AppTrackingTransparency
+import FBSDKCoreKit
 import Flutter
+import StoreKit
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private var observingMetaTracking = false
+  private var requestingTrackingPermission = false
+  private var metaSDKStarted = false
+
+  private lazy var hasMetaConfiguration: Bool = {
+    guard let appID = Bundle.main.object(forInfoDictionaryKey: "FacebookAppID") as? String,
+          let clientToken = Bundle.main.object(forInfoDictionaryKey: "FacebookClientToken") as? String
+    else { return false }
+    return appID.range(of: "^[0-9]+$", options: .regularExpression) != nil
+      && clientToken.range(of: "^[A-Za-z0-9]+$", options: .regularExpression) != nil
+  }()
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Register install attribution through the OS independently of tracking authorization.
+    if #available(iOS 16.1, *) {
+      SKAdNetwork.updatePostbackConversionValue(0, coarseValue: .low, completionHandler: nil)
+    } else {
+      SKAdNetwork.updatePostbackConversionValue(0, completionHandler: nil)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -44,5 +65,79 @@ import UIKit
         result(data)
       }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MetaAppEvents") {
+      FlutterMethodChannel(
+        name: "com.beludriver.beluga/meta_app_events",
+        binaryMessenger: registrar.messenger()
+      ).setMethodCallHandler { [weak self] call, result in
+        guard call.method == "start" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        self?.startMetaMeasurement()
+        result(nil)
+      }
+    }
+  }
+
+  private func startMetaMeasurement() {
+    guard hasMetaConfiguration, !observingMetaTracking else { return }
+    observingMetaTracking = true
+    let notifications = NotificationCenter.default
+    notifications.addObserver(
+      self, selector: #selector(updateMetaTracking(_:)),
+      name: UIApplication.didBecomeActiveNotification, object: nil
+    )
+    notifications.addObserver(
+      self, selector: #selector(updateMetaTracking(_:)),
+      name: UIScene.didActivateNotification, object: nil
+    )
+    notifications.addObserver(
+      self, selector: #selector(pauseMetaTracking(_:)),
+      name: UIApplication.willResignActiveNotification, object: nil
+    )
+    notifications.addObserver(
+      self, selector: #selector(pauseMetaTracking(_:)),
+      name: UIScene.willDeactivateNotification, object: nil
+    )
+    updateMetaTracking()
+  }
+
+  @objc private func updateMetaTracking(_ notification: Notification? = nil) {
+    guard UIApplication.shared.applicationState == .active else { return }
+    switch ATTrackingManager.trackingAuthorizationStatus {
+    case .authorized:
+      setMetaCollectionEnabled(true)
+      if !metaSDKStarted {
+        metaSDKStarted = true
+        ApplicationDelegate.shared.initializeSDK()
+      }
+    case .notDetermined:
+      guard !requestingTrackingPermission else { return }
+      requestingTrackingPermission = true
+      ATTrackingManager.requestTrackingAuthorization { [weak self] status in
+        DispatchQueue.main.async {
+          self?.requestingTrackingPermission = false
+          if status != .notDetermined {
+            self?.updateMetaTracking()
+          }
+        }
+      }
+    default:
+      pauseMetaTracking()
+    }
+  }
+
+  @objc private func pauseMetaTracking(_ notification: Notification? = nil) {
+    guard metaSDKStarted else { return }
+    setMetaCollectionEnabled(false)
+  }
+
+  private func setMetaCollectionEnabled(_ enabled: Bool) {
+    if #unavailable(iOS 17) {
+      Settings.shared.isAdvertiserTrackingEnabled = enabled
+    }
+    Settings.shared.isAdvertiserIDCollectionEnabled = enabled
+    Settings.shared.isAutoLogAppEventsEnabled = enabled
   }
 }
