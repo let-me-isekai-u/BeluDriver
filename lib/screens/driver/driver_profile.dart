@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:beludriver_app/services/token_storage.dart';
 import 'package:flutter/material.dart';
@@ -13,11 +12,10 @@ import '../../models/driver_onboarding_status_dto.dart';
 import '../../providers/driver/deposit_provider.dart';
 import '../../providers/driver/profile_provider.dart';
 import '../../providers/routes/register_route_provider.dart';
-import '../../services/api_service.dart';
+import 'withdraw_dialog.dart';
 import '../../services/client_usage.dart';
 import '../../widgets/driver_ui.dart';
 import '../change_password_screen.dart';
-import '../popup_list/withdraw_request_failed_popup.dart';
 import '../popup_list/withdraw_request_success_popup.dart';
 import '../register_route/register_route_popup.dart';
 import 'driver_login_screen.dart';
@@ -472,7 +470,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
                           ),
                           SizedBox(width: 5),
                           Text(
-                            'Số dư ví',
+                            'Ví ký quỹ',
                             style: TextStyle(
                               color: Brand.b200,
                               fontWeight: FontWeight.w700,
@@ -494,6 +492,10 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 6),
+                      const Text('Ví lương thưởng', style: TextStyle(color: Brand.b200, fontWeight: FontWeight.w700, fontSize: 12)),
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(_formatWallet(profile.rewardWallet),
+                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
                     ],
                   ),
                 ),
@@ -713,7 +715,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    "Nạp tiền vào ví",
+                    "Nạp tiền vào ví ký quỹ",
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: Brand.ink,
                       fontWeight: FontWeight.w800,
@@ -1149,8 +1151,9 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
             ),
           ],
         ),
-        content: ProfileWithdrawDialogContent(
-          currentWallet: profile.wallet.toDouble(),
+        content: WithdrawDialogContent(
+          currentWallet: profile.wallet,
+          rewardWallet: profile.rewardWallet,
           driverId: profile.id,
         ),
       ),
@@ -1932,379 +1935,6 @@ class _FadeSlideIn extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-// =============================================================================
-// Nội dung dialog rút tiền
-// =============================================================================
-
-class ProfileWithdrawDialogContent extends StatefulWidget {
-  final double currentWallet;
-  final int driverId;
-
-  const ProfileWithdrawDialogContent({
-    super.key,
-    required this.currentWallet,
-    required this.driverId,
-  });
-
-  @override
-  State<ProfileWithdrawDialogContent> createState() =>
-      _ProfileWithdrawDialogContentState();
-}
-
-class _ProfileWithdrawDialogContentState
-    extends State<ProfileWithdrawDialogContent> {
-  final _amountController = TextEditingController();
-  final _accountNumberController = TextEditingController();
-  final _accountNameController = TextEditingController();
-
-  String? _selectedBankCode;
-  String? _selectedBankName;
-  String? _selectedBankShortName;
-
-  List<dynamic> _banks = [];
-  List<dynamic> _filteredBanks = [];
-
-  bool _isSubmitting = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchBanks();
-  }
-
-  Future<void> _fetchBanks() async {
-    try {
-      final res = await ApiService.getBanks();
-      if (res.statusCode == 200) {
-        final body = jsonDecode(res.body);
-        if (body["code"] == "00") {
-          setState(() {
-            _banks = body["data"];
-            _filteredBanks = body["data"];
-          });
-        }
-      }
-    } catch (_) {}
-  }
-
-  void _showBankPicker(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.7,
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  const Text(
-                    "Chọn ngân hàng",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: "Tìm ngân hàng...",
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onChanged: (value) {
-                      setModalState(() {
-                        _filteredBanks = _banks.where((bank) {
-                          final q = value.toLowerCase();
-                          return bank['name'].toString().toLowerCase().contains(
-                            q,
-                          ) ||
-                              bank['shortName']
-                                  .toString()
-                                  .toLowerCase()
-                                  .contains(q);
-                        }).toList();
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: _filteredBanks.length,
-                      itemBuilder: (context, index) {
-                        final bank = _filteredBanks[index];
-                        return ListTile(
-                          leading: Image.network(bank['logo'], width: 35),
-                          title: Text(bank['shortName']),
-                          onTap: () {
-                            setState(() {
-                              _selectedBankCode = bank['code'];
-                              _selectedBankName = bank['name'];
-                              _selectedBankShortName = bank['shortName'];
-                            });
-                            Navigator.pop(ctx);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _confirmWithdraw() async {
-    final amountText = _amountController.text.replaceAll(',', '');
-    final amount = int.tryParse(amountText) ?? 0;
-
-    if (amount <= 0 || amount > widget.currentWallet) return;
-    if (_selectedBankCode == null) return;
-
-    _submitWithdraw(amount);
-  }
-
-  Future<void> _submitWithdraw(int amount) async {
-    setState(() => _isSubmitting = true);
-
-    try {
-      final token = (await TokenStorage.instance.readAccessToken()) ?? '';
-
-      if (token.isEmpty) {
-        if (!mounted) return;
-        await WithdrawRequestFailedPopup.show(
-          context,
-          message: "Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại.",
-        );
-        return;
-      }
-
-      final res = await ApiService.createWithdrawal(
-        accessToken: token,
-        amount: amount,
-        bankCode: _selectedBankCode!,
-        bankName: _selectedBankName!,
-        accountNumber: _accountNumberController.text,
-        accountName: _accountNameController.text.toUpperCase(),
-      );
-
-      if (!mounted) return;
-
-      if (res.statusCode == 200) {
-        Navigator.pop(context, true);
-        return;
-      }
-
-      String message = "Không thể gửi yêu cầu rút tiền.";
-      try {
-        final body = jsonDecode(res.body);
-        message = body['message']?.toString() ?? message;
-      } catch (_) {}
-
-      await WithdrawRequestFailedPopup.show(context, message: message);
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Brand.b50,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: Brand.navy.withValues(alpha: 0.12),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Số dư khả dụng",
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Brand.inkMuted,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "${NumberFormat('#,###').format(widget.currentWallet.round())} đ",
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: Brand.navy,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _amountController,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(
-              color: Brand.ink,
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: InputDecoration(
-              labelText: "Số tiền muốn rút",
-              labelStyle: const TextStyle(color: Brand.inkMuted),
-              prefixIcon: const Icon(Icons.payments_outlined),
-              suffixText: "đ",
-              suffixStyle: TextStyle(
-                color: Brand.navy,
-                fontWeight: FontWeight.w800,
-              ),
-              filled: true,
-              fillColor: const Color(0x1A041565),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: Brand.navy),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: () => _showBankPicker(context),
-            child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: "Ngân hàng",
-                labelStyle: const TextStyle(color: Brand.inkMuted),
-                prefixIcon: const Icon(Icons.account_balance_rounded),
-                filled: true,
-                fillColor: const Color(0x1A041565),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              child: Text(
-                _selectedBankShortName ?? "Chạm để chọn",
-                style: TextStyle(
-                  color: _selectedBankShortName == null
-                      ? Brand.inkMuted
-                      : Brand.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _accountNumberController,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(
-              color: Brand.ink,
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: InputDecoration(
-              labelText: "Số tài khoản",
-              labelStyle: const TextStyle(color: Brand.inkMuted),
-              prefixIcon: const Icon(Icons.credit_card_rounded),
-              filled: true,
-              fillColor: const Color(0x1A041565),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: Brand.navy),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _accountNameController,
-            style: const TextStyle(
-              color: Brand.ink,
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: InputDecoration(
-              labelText: "Tên chủ tài khoản",
-              labelStyle: const TextStyle(color: Brand.inkMuted),
-              prefixIcon: const Icon(Icons.person_outline_rounded),
-              filled: true,
-              fillColor: const Color(0x1A041565),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: Brand.navy),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _isSubmitting ? null : _confirmWithdraw,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Brand.danger,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-                  : const Text("Gửi yêu cầu rút tiền"),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

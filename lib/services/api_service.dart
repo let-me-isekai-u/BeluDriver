@@ -818,8 +818,14 @@ class ApiService {
     }
   }
 
+  static Future<http.Response> getWithdrawalFees(String token) =>
+      _http.get(Uri.parse("$apiOrigin/api/withdrawalapi/fees"),
+          headers: _authHeaders(token)).timeout(const Duration(seconds: 20));
+
   //tạo yêu cầu rút tiền
   static Future<http.Response> createWithdrawal({
+    String? walletType,
+    int? feeVersion,
     required String accessToken,
     required int amount,
     required String bankCode,
@@ -828,6 +834,8 @@ class ApiService {
     required String accountName,
   }) {
     final body = jsonEncode({
+      if (walletType != null) "walletType": walletType,
+      if (feeVersion != null) "feeVersion": feeVersion,
       "amount": amount,
       "bankCode": bankCode,
       "bankName": bankName,

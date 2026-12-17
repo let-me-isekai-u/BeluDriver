@@ -5,6 +5,7 @@ class DriverProfileModel {
   final String phone;
   final String licenseNumber;
   final double wallet;
+  final double rewardWallet;
   final String avatarUrl;
   final List<SelectedProvince> selectedProvinces;
   final List<DriverRoute> routes;
@@ -16,6 +17,7 @@ class DriverProfileModel {
     required this.phone,
     required this.licenseNumber,
     required this.wallet,
+    this.rewardWallet = 0,
     required this.avatarUrl,
     required this.selectedProvinces,
     required this.routes,
@@ -28,6 +30,7 @@ class DriverProfileModel {
       email: json['email']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
       licenseNumber: json['licenseNumber']?.toString() ?? '',
+      rewardWallet: (json['rewardWallet'] as num?)?.toDouble() ?? 0,
       wallet: (json['wallet'] as num?)?.toDouble() ?? 0.0,
       avatarUrl: json['avatarUrl']?.toString() ?? '',
       selectedProvinces: (json['selectedProvinces'] as List<dynamic>? ?? [])
@@ -47,6 +50,7 @@ class DriverProfileModel {
       'phone': phone,
       'licenseNumber': licenseNumber,
       'wallet': wallet,
+      'rewardWallet': rewardWallet,
       'avatarUrl': avatarUrl,
       'selectedProvinces': selectedProvinces.map((e) => e.toJson()).toList(),
       'routes': routes.map((e) => e.toJson()).toList(),

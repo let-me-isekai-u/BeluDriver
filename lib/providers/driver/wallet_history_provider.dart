@@ -6,7 +6,17 @@ import 'package:flutter/foundation.dart';
 import '../../services/api_service.dart';
 
 class WalletHistoryProvider extends ChangeNotifier {
-  List<dynamic> transactions = [];
+  List<dynamic> _entries = [];
+  bool reward = false;
+  List<dynamic> get transactions => _entries
+      .where((item) => (item['walletType'] == 'reward') == reward)
+      .toList();
+  void selectWallet(bool value) {
+    reward = value;
+    notifyListeners();
+  }
+
+  String rewardBalance = '0';
   bool isLoading = true;
   String? errorMessage;
   String currentBalance = "0";
@@ -27,6 +37,8 @@ class WalletHistoryProvider extends ChangeNotifier {
       final profileRes = await ApiService.getDriverProfile(accessToken: token);
       if (profileRes.statusCode == 200) {
         final profileData = jsonDecode(profileRes.body);
+        rewardBalance = (profileData['rewardWallet'] as num? ?? 0)
+            .toStringAsFixed(0);
         final dynamic wallet = profileData['wallet'];
         if (wallet is num) {
           currentBalance = wallet.toStringAsFixed(0);
@@ -40,7 +52,7 @@ class WalletHistoryProvider extends ChangeNotifier {
       if (historyRes.statusCode == 200) {
         final Map<String, dynamic> historyData = jsonDecode(historyRes.body);
         if (historyData['success'] == true) {
-          transactions = historyData['data'] ?? [];
+          _entries = historyData['data'] ?? [];
         }
       } else {
         errorMessage = "Lỗi tải lịch sử giao dịch (${historyRes.statusCode})";

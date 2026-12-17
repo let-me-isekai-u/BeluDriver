@@ -227,7 +227,7 @@ class _WithdrawalHistoryView extends StatelessWidget {
             children: [
               Expanded(
                 child: DriverStatTile(
-                  label: "Tổng yêu cầu",
+                  label: "Số yêu cầu",
                   value: totalCount.toString(),
                   icon: Icons.receipt_long_rounded,
                 ),
@@ -244,7 +244,7 @@ class _WithdrawalHistoryView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: DriverStatTile(
-                  label: "Tổng tiền",
+                  label: "Tổng yêu cầu (đ)",
                   value: _formatCurrency(totalAmount),
                   icon: Icons.account_balance_wallet_outlined,
                   accentColor: Brand.lane,
@@ -299,6 +299,17 @@ class _WithdrawalHistoryView extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _buildInfoRow(theme, "Mã yêu cầu", "#${item.id}"),
+          const SizedBox(height: 8),
+          _buildInfoRow(theme, 'Ví rút', item.walletType == 'reward' ? 'Lương thưởng' : 'Ký quỹ'),
+          const SizedBox(height: 8),
+          _buildInfoRow(theme, 'Số tiền yêu cầu', _formatCurrency(item.amount)),
+          const SizedBox(height: 8),
+          _buildInfoRow(theme, 'Phí đã chốt', _formatCurrency(item.fee)),
+          const SizedBox(height: 8),
+          if (item.rejected)
+            _buildInfoRow(theme, 'Hoàn đủ, không thu phí', _formatCurrency(item.amount))
+          else
+            _buildInfoRow(theme, item.status == 'Hoàn thành' ? 'Thực nhận' : 'Dự kiến nhận', _formatCurrency(item.netAmount), valueColor: Brand.navy),
           const SizedBox(height: 8),
           _buildInfoRow(
             theme,

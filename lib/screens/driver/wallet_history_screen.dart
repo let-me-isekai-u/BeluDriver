@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/driver/wallet_history_provider.dart';
+import 'withdrawal_history_screen.dart';
 import '../../ui/ui.dart';
 
 // Màu chữ cho tiền vào / tiền ra: đủ đậm để đọc rõ trên nền trắng.
@@ -91,9 +92,25 @@ class _WalletHistoryView extends StatelessWidget {
           ),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WithdrawalHistoryScreen())),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('Lịch sử rút tiền và phí'),
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('Ký quỹ')),
+                ButtonSegment(value: true, label: Text('Lương thưởng')),
+              ],
+              selected: {provider.reward},
+              onSelectionChanged: (values) => provider.selectWallet(values.first),
+            ),
+            const SizedBox(height: 12),
             _FadeSlideIn(
               index: 0,
-              child: _buildBalanceHero(provider.currentBalance),
+              child: _buildBalanceHero(provider.reward ? provider.rewardBalance : provider.currentBalance, provider.reward),
             ),
             const SizedBox(height: 12),
             _FadeSlideIn(
@@ -127,7 +144,7 @@ class _WalletHistoryView extends StatelessWidget {
   // Thẻ số dư: chữ trắng / xanh nhạt trên nền navy để tương phản cao
   // ---------------------------------------------------------------------------
 
-  Widget _buildBalanceHero(String currentBalance) {
+  Widget _buildBalanceHero(String currentBalance, bool reward) {
     final balance = num.tryParse(currentBalance) ?? 0;
 
     return Container(
@@ -200,8 +217,8 @@ class _WalletHistoryView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            "Dòng tiền vào ra của tài khoản.",
+          Text(
+            reward ? "Tiền từ các chính sách thưởng tài xế." : "Nạp tiền, ký quỹ nhận đơn và thu nhập chuyến.",
             style: TextStyle(
               color: Brand.b200,
               fontSize: 13,

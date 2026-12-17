@@ -12,6 +12,31 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => installDriverSessionFixture('fixture'));
 
+  test('new request sends source and version, never a client fee', () async {
+    await http.runWithClient(
+      () async {
+        final response = await ApiService.createWithdrawal(
+          accessToken: 'fixture',
+          amount: 100000,
+          walletType: 'reward',
+          feeVersion: 7,
+          bankCode: 'MB',
+          bankName: 'MB',
+          accountNumber: '1234',
+          accountName: 'TEST',
+        );
+        expect(response.statusCode, 200);
+      },
+      () => MockClient((request) async {
+        expect(request.headers['Idempotency-Key'], isNotEmpty);
+        final body = jsonDecode(request.body);
+        expect(body['walletType'], 'reward');
+        expect(body['feeVersion'], 7);
+        expect(body['fee'], isNull);
+        return http.Response('{}', 200);
+      }),
+    );
+  });
   group('Register validation priority', () {
     late RegisterProvider form;
     setUp(() {
