@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import 'security_installation.dart';
 import 'session_auth.dart';
 
 /// Refresh only this driver's JWT on our own origin. Vehicle QR sessions use
@@ -37,6 +38,7 @@ class DriverAuthClient extends http.BaseClient {
     http.BaseRequest request,
     http.Client client,
   ) async {
+    await SecurityInstallation.attach(request);
     final origin = Uri.parse(apiOrigin);
     final auth = request.headers['Authorization'];
     if (request.url.origin != origin.origin ||

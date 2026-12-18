@@ -142,7 +142,7 @@ class ApiService {
     required String accessToken,
     required String email,
   }) async {
-    final response = await http
+    final response = await _http
         .post(
           Uri.parse('$_baseUrl/profile/email/verification'),
           headers: {

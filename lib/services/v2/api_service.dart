@@ -239,8 +239,8 @@ class ApiService {
         );
       }
 
-      final response = await request
-          .send()
+      final response = await _http
+          .send(request)
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 30));
       if (kDebugMode) {

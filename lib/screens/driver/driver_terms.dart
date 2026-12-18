@@ -1,9 +1,9 @@
-// Tài xế Đông Dương, dự thảo 01/2026/TTHT-ĐD, phiên bản 1.0.
+// Tài xế Đông Dương, dự thảo 01/2026/TTHT-ĐD, phiên bản 1.1.
 const driverTermsTitle =
     'Thỏa thuận hợp tác, điều khoản sử dụng và chính sách bảo vệ dữ liệu cá nhân';
 const driverTermsApp = 'Ứng dụng Tài xế Đông Dương';
 const driverTermsVersion =
-    'Dự thảo số 01/2026/TTHT-ĐD, phiên bản 1.0, cập nhật ngày 17/12/2026.';
+    'Dự thảo số 01/2026/TTHT-ĐD, phiên bản 1.1, cập nhật ngày 18/12/2026.';
 const driverTermsEffectiveDate =
     'Ngày áp dụng dự kiến 01/01/2027, sau khi Công ty phê duyệt và công bố. Hiệu lực đối với '
     'từng Tài xế được xác định theo Điều 9.';
@@ -241,6 +241,16 @@ const driverTermsArticles = <String, List<String>>{
         'quyết việc liên quan. Cấm công khai, mua bán, chuyển vào nhóm ngoài nền tảng, quảng cáo '
         'hoặc liên hệ sai mục đích. Tài xế báo ngay cho Công ty khi dữ liệu bị mất, lộ hoặc bị sử '
         'dụng sai mục đích.',
+    '9. Phòng chống gian lận. Khi Tài xế đăng ký, xác thực, thao tác với chuyến hoặc yêu cầu '
+        'rút tiền, hệ thống có thể ghi địa chỉ IP, thời điểm, thao tác, kết quả, tài khoản liên '
+        'quan và dấu hiệu từ mã ngẫu nhiên của bản cài đặt. Mã này được giữ khi đăng xuất và '
+        'không lấy từ số định danh phần cứng. Nhật ký bảo mật được lưu mặc định 90 ngày. '
+        'Trên trang quản trị, chỉ quản trị viên cấp cao nhất (Super admin) được xem và cấu '
+        'hình tính năng truy vết này.',
+    'Hệ thống đối chiếu hoạt động giữa các tài khoản để phát hiện đơn ảo, yêu cầu lặp lại '
+        'hoặc dấu hiệu chiếm đoạt tài khoản. Các thao tác bất thường có thể bị giới hạn tạm '
+        'thời. Việc dùng chung IP không phải là căn cứ duy nhất để chặn. Tài xế có thể đề '
+        'nghị xem xét lại qua hotro@datxedongduong.com.',
   ],
   'Điều 9. Giao kết, sửa đổi và chấm dứt': [
     '1. Hình thức và hiệu lực. Hai bên có thể ký văn bản hoặc giao kết điện tử khi Công ty đã '
