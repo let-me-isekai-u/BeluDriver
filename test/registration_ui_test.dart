@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:beludriver_app/providers/driver/register_provider.dart';
+import 'package:beludriver_app/screens/driver/driver_login_screen.dart';
 import 'package:beludriver_app/screens/driver/driver_register_screen.dart';
 import 'package:beludriver_app/ui/brand.dart';
 import 'package:flutter/material.dart';
@@ -173,6 +174,69 @@ void main() {
       await tester.pumpAndSettle();
       expect(field('Số điện thoại'), findsOneWidget);
       expect(find.text('Gửi mã xác minh'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('login shows the carrier scanner only in opted-in builds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: Brand.theme(), home: const DriverLoginScreen()),
+    );
+    const enabled = bool.fromEnvironment('SHOW_CARRIER_QR_LOGIN');
+    expect(find.text('Đăng ký ngay'), findsOneWidget);
+    expect(find.text('BẮT ĐẦU LÀM VIỆC'), findsOneWidget);
+    expect(
+      find.text('Tài xế nhà xe: quét QR trên xe'),
+      enabled ? findsOneWidget : findsNothing,
+    );
+    expect(
+      find.byIcon(Icons.qr_code_scanner),
+      enabled ? findsOneWidget : findsNothing,
+    );
+  });
+
+  testWidgets(
+    'registration opens the driver agreement and reading it preserves consent',
+    (tester) async {
+      await open(tester, size: const Size(320, 568));
+      await personal(tester);
+      await account(tester);
+      final link = find.text('Tôi đồng ý với Chính sách & Điều khoản sử dụng');
+      await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.text('Ứng dụng Tài xế Đông Dương'), findsOneWidget);
+      expect(find.textContaining('01/2026/TTHT-ĐD'), findsOneWidget);
+      expect(find.textContaining('01/01/2027'), findsOneWidget);
+      for (var article = 1; article <= 9; article++) {
+        await tester.scrollUntilVisible(
+          find.textContaining(RegExp('^Điều $article[.] ')),
+          350,
+        );
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quay lại đăng ký'));
+      await tester.pumpAndSettle();
+      expect(link, findsOneWidget);
+      expect(
+        tester.widget<Checkbox>(find.byType(Checkbox).first).value,
+        isFalse,
+      );
+      await agree(tester);
+      await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      for (final checkbox in tester.widgetList<Checkbox>(
+        find.byType(Checkbox),
+      )) {
+        expect(checkbox.value, isTrue);
+      }
       expect(tester.takeException(), isNull);
     },
   );

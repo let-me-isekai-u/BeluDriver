@@ -22,6 +22,9 @@ class DriverLoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<DriverLoginScreen>
     with TickerProviderStateMixin {
+  // Tạm hoãn Nhà xe. Xem docs/carrier-qr-login.md trước khi bật lại.
+  static const _showCarrierQrLogin = bool.fromEnvironment('SHOW_CARRIER_QR_LOGIN');
+
   late final AnimationController _logoController;
 
   @override
@@ -321,17 +324,21 @@ class _LoginScreenState extends State<DriverLoginScreen>
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          // Module Nhà xe: tài xế xe limousine/xe khách quét QR dán trên xe, không cần tài khoản.
-          OutlinedButton.icon(
-            onPressed: () => openCarrierVehicleMode(context),
-            icon: Icon(Icons.qr_code_scanner, color: Brand.navy),
-            label: Text(
-              "Tài xế nhà xe: quét QR trên xe",
-              style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700, color: Brand.navy),
+          if (_showCarrierQrLogin) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => openCarrierVehicleMode(context),
+              icon: Icon(Icons.qr_code_scanner, color: Brand.navy),
+              label: Text(
+                "Tài xế nhà xe: quét QR trên xe",
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: Brand.navy,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(side: BorderSide(color: Brand.navy)),
             ),
-            style: OutlinedButton.styleFrom(side: BorderSide(color: Brand.navy)),
-          ),
+          ],
         ],
       ),
     );
