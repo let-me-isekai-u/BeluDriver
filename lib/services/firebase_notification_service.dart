@@ -17,7 +17,7 @@ class FirebaseNotificationService {
     RemoteMessage message,
   ) async {
     await Firebase.initializeApp();
-    print('[BG] Message received: ${message.messageId}');
+    print('[BG] Message received: [message received]');
   }
 
   static Future<void> init() async {
@@ -34,7 +34,7 @@ class FirebaseNotificationService {
       await _messaging.subscribeToTopic('drivers');
       print('[FCM] Subscribed to topic: drivers');
     } catch (e) {
-      print('[FCM] Failed to subscribe topic: $e');
+      print('[FCM] Failed to subscribe topic: ${e.runtimeType}');
     }
 
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
@@ -76,7 +76,7 @@ class FirebaseNotificationService {
       print('[FCM] Device token available');
       return token;
     } catch (e) {
-      print('[FCM] Failed to get token: $e');
+      print('[FCM] Failed to get token: ${e.runtimeType}');
       return null;
     }
   }
@@ -114,13 +114,13 @@ class FirebaseNotificationService {
         ),
       );
     } catch (e) {
-      print('[FG] Failed to show local notification: $e');
+      print('[FG] Failed to show local notification: ${e.runtimeType}');
     }
 
-    print('[FG] Received: $title');
+    print('[FG] Received: [notification]');
   }
 
   static void _onMessageOpened(RemoteMessage message) {
-    print('[OPEN] Notification tapped: ${message.notification?.title}');
+    print('[OPEN] Notification tapped: [notification]');
   }
 }

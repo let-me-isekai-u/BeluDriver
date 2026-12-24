@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -61,22 +59,6 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
   bool _isOpeningCreateRide = false;
   int? _lastRenderedMessageId;
   final Set<int> _processingBrokerRideIds = <int>{};
-  final Map<(int, bool), String> _brokerActionKeys = {};
-
-  String _brokerActionKey(int rideId, {required bool accept}) =>
-      _brokerActionKeys.putIfAbsent((rideId, accept), () {
-        final random = Random.secure();
-        return List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
-      });
-
-  void _allowNewBrokerAction(int rideId, http.Response response, {required bool accept}) {
-    final status = response.statusCode;
-    final code = responseJson(response)?['code'];
-    if (status < 500 && status != 401 && code != 'operation_pending' &&
-        (status != 409 || code != null)) {
-      _brokerActionKeys.remove((rideId, accept));
-    }
-  }
 
   @override
   void initState() {
@@ -295,9 +277,7 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
       final res = await ApiService.cancelBrokerRide(
         accessToken: token,
         rideId: ride.brokerRideId,
-        idempotencyKey: _brokerActionKey(ride.brokerRideId, accept: false),
       );
-      _allowNewBrokerAction(ride.brokerRideId, res, accept: false);
 
       if (!mounted) return;
 
@@ -357,9 +337,7 @@ class _DriverGroupChatViewState extends State<_DriverGroupChatView> {
         accessToken: token,
         id: ride.brokerRideId,
         rideSource: RideSource.brokerRide,
-        idempotencyKey: _brokerActionKey(ride.brokerRideId, accept: true),
       );
-      _allowNewBrokerAction(ride.brokerRideId, res, accept: true);
 
       if (!mounted) return;
 

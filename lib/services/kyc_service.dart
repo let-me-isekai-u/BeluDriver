@@ -39,18 +39,14 @@ class KYCService {
   static Future<http.Response> getKYC(String accessToken) async {
     try {
       final uri = Uri.parse("$_baseUrl/kyc");
-      debugPrint('[KYC_SERVICE] GET $uri');
 
-      final response = await _http.get(
-        uri,
-        headers: _authHeaders(accessToken),
-      );
+      final response = await _http.get(uri, headers: _authHeaders(accessToken));
 
       debugPrint('[KYC_SERVICE] GET statusCode = ${response.statusCode}');
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] GET exception = $e');
+      debugPrint('[KYC_SERVICE] GET exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -64,18 +60,19 @@ class KYCService {
   static Future<http.Response> initKycSession(String accessToken) async {
     try {
       final uri = Uri.parse("$_baseUrl/kyc/init");
-      debugPrint('[KYC_SERVICE] POST $uri');
 
       final response = await _http.post(
         uri,
         headers: _jsonAuthHeaders(accessToken),
       );
 
-      debugPrint('[KYC_SERVICE] initKycSession statusCode = ${response.statusCode}');
+      debugPrint(
+        '[KYC_SERVICE] initKycSession statusCode = ${response.statusCode}',
+      );
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] initKycSession exception = $e');
+      debugPrint('[KYC_SERVICE] initKycSession exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -104,8 +101,6 @@ class KYCService {
   }) async {
     try {
       final uri = Uri.parse("$_baseUrl/kyc/upload-batch");
-      debugPrint('[KYC_SERVICE] POST $uri');
-      debugPrint('[KYC_SERVICE] uploadSessionId = $uploadSessionId');
       debugPrint('[KYC_SERVICE] batchCode = $batchCode');
       debugPrint('[KYC_SERVICE] files keys = ${files.keys.toList()}');
 
@@ -124,22 +119,25 @@ class KYCService {
       for (final entry in files.entries) {
         final fieldName = entry.key;
         final file = entry.value;
-        debugPrint('[KYC_SERVICE] attach $fieldName = ${file.path}');
         request.files.add(
           await http.MultipartFile.fromPath(fieldName, file.path),
         );
       }
 
-      debugPrint('[KYC_SERVICE] total attached files = ${request.files.length}');
+      debugPrint(
+        '[KYC_SERVICE] total attached files = ${request.files.length}',
+      );
 
       final streamedResponse = await _http.send(request);
       final response = await http.Response.fromStream(streamedResponse);
 
-      debugPrint('[KYC_SERVICE] uploadKycBatch statusCode = ${response.statusCode}');
+      debugPrint(
+        '[KYC_SERVICE] uploadKycBatch statusCode = ${response.statusCode}',
+      );
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] uploadKycBatch exception = $e');
+      debugPrint('[KYC_SERVICE] uploadKycBatch exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -161,10 +159,7 @@ class KYCService {
       accessToken: accessToken,
       uploadSessionId: uploadSessionId,
       batchCode: 'vehicle_basic',
-      files: {
-        'vehicle_photo': vehiclePhoto,
-        'portrait': portrait,
-      },
+      files: {'vehicle_photo': vehiclePhoto, 'portrait': portrait},
     );
   }
 
@@ -199,10 +194,7 @@ class KYCService {
       accessToken: accessToken,
       uploadSessionId: uploadSessionId,
       batchCode: 'identity_docs',
-      files: {
-        'citizen_front': citizenFront,
-        'citizen_back': citizenBack,
-      },
+      files: {'citizen_front': citizenFront, 'citizen_back': citizenBack},
     );
   }
 
@@ -242,12 +234,7 @@ class KYCService {
   }) async {
     try {
       final uri = Uri.parse("$_baseUrl/kyc/submit");
-      final body = jsonEncode({
-        "uploadSessionId": uploadSessionId,
-      });
-
-      debugPrint('[KYC_SERVICE] POST $uri');
-      debugPrint('[KYC_SERVICE] submitKycSession body = $body');
+      final body = jsonEncode({"uploadSessionId": uploadSessionId});
 
       final response = await _http.post(
         uri,
@@ -255,11 +242,13 @@ class KYCService {
         body: body,
       );
 
-      debugPrint('[KYC_SERVICE] submitKycSession statusCode = ${response.statusCode}');
+      debugPrint(
+        '[KYC_SERVICE] submitKycSession statusCode = ${response.statusCode}',
+      );
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] submitKycSession exception = $e');
+      debugPrint('[KYC_SERVICE] submitKycSession exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -269,7 +258,9 @@ class KYCService {
   // POST /kyc - gửi 9 file trong 1 request
   // Không dùng cho mobile app mới, chỉ giữ để tương thích cũ.
   // -----------------------------------------------------------
-  @Deprecated('Dùng initKycSession + uploadKycBatch + submitKycSession thay thế')
+  @Deprecated(
+    'Dùng initKycSession + uploadKycBatch + submitKycSession thay thế',
+  )
   static Future<http.Response> submitKYC({
     required String accessToken,
     File? vehiclePhoto,
@@ -284,7 +275,6 @@ class KYCService {
   }) async {
     try {
       final uri = Uri.parse("$_baseUrl/kyc");
-      debugPrint('[KYC_SERVICE] POST (legacy) $uri');
 
       final request = http.MultipartRequest("POST", uri);
 
@@ -295,7 +285,6 @@ class KYCService {
 
       Future<void> addFile(String field, File? file) async {
         if (file != null) {
-          debugPrint('[KYC_SERVICE] attach $field = ${file.path}');
           request.files.add(
             await http.MultipartFile.fromPath(field, file.path),
           );
@@ -314,16 +303,20 @@ class KYCService {
       await addFile("FaceRight", faceRight);
       await addFile("FaceLeft", faceLeft);
 
-      debugPrint('[KYC_SERVICE] total attached files = ${request.files.length}');
+      debugPrint(
+        '[KYC_SERVICE] total attached files = ${request.files.length}',
+      );
 
       final streamedResponse = await _http.send(request);
       final response = await http.Response.fromStream(streamedResponse);
 
-      debugPrint('[KYC_SERVICE] POST (legacy) statusCode = ${response.statusCode}');
+      debugPrint(
+        '[KYC_SERVICE] POST (legacy) statusCode = ${response.statusCode}',
+      );
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] POST (legacy) exception = $e');
+      debugPrint('[KYC_SERVICE] POST (legacy) exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -336,18 +329,18 @@ class KYCService {
   static Future<http.Response> getRouteOptions(String accessToken) async {
     try {
       final uri = Uri.parse("$_baseUrl/route-options");
-      debugPrint('[KYC_SERVICE] GET $uri');
 
-      final response = await _http.get(
-        uri,
-        headers: _authHeaders(accessToken),
+      final response = await _http.get(uri, headers: _authHeaders(accessToken));
+
+      debugPrint(
+        '[KYC_SERVICE] GET route-options statusCode = ${response.statusCode}',
       );
-
-      debugPrint('[KYC_SERVICE] GET route-options statusCode = ${response.statusCode}');
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] GET route-options exception = $e');
+      debugPrint(
+        '[KYC_SERVICE] GET route-options exception = ${e.runtimeType}',
+      );
       return _errorResponse(e);
     }
   }
@@ -356,18 +349,16 @@ class KYCService {
   static Future<http.Response> getRoutes(String accessToken) async {
     try {
       final uri = Uri.parse("$_baseUrl/routes");
-      debugPrint('[KYC_SERVICE] GET $uri');
 
-      final response = await _http.get(
-        uri,
-        headers: _authHeaders(accessToken),
+      final response = await _http.get(uri, headers: _authHeaders(accessToken));
+
+      debugPrint(
+        '[KYC_SERVICE] GET routes statusCode = ${response.statusCode}',
       );
-
-      debugPrint('[KYC_SERVICE] GET routes statusCode = ${response.statusCode}');
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] GET routes exception = $e');
+      debugPrint('[KYC_SERVICE] GET routes exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -381,12 +372,7 @@ class KYCService {
   }) async {
     try {
       final uri = Uri.parse("$_baseUrl/routes");
-      final body = jsonEncode({
-        "provinceIds": provinceIds,
-      });
-
-      debugPrint('[KYC_SERVICE] PUT $uri');
-      debugPrint('[KYC_SERVICE] PUT routes body = $body');
+      final body = jsonEncode({"provinceIds": provinceIds});
 
       final response = await _http.put(
         uri,
@@ -394,11 +380,13 @@ class KYCService {
         body: body,
       );
 
-      debugPrint('[KYC_SERVICE] PUT routes statusCode = ${response.statusCode}');
+      debugPrint(
+        '[KYC_SERVICE] PUT routes statusCode = ${response.statusCode}',
+      );
 
       return response;
     } catch (e) {
-      debugPrint('[KYC_SERVICE] PUT routes exception = $e');
+      debugPrint('[KYC_SERVICE] PUT routes exception = ${e.runtimeType}');
       return _errorResponse(e);
     }
   }

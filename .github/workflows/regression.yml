@@ -1,0 +1,35 @@
+name: Mobile regression
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.5'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+      - run: flutter test --no-pub
+      - name: Configure local-only debug build
+        run: |
+          cat > android/app/google-services.json <<'JSON'
+          {"project_info":{"project_number":"123456789012","project_id":"local-fixture"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0000000000000000","android_client_info":{"package_name":"com.beludriver.beluga"}},"api_key":[{"current_key":"local-debug-fixture"}]}],"configuration_version":"1"}
+          JSON
+          printf '%s\n' 'keyAlias=unused' 'keyPassword=unused' 'storePassword=unused' > android/key.properties
+      - run: flutter build apk --debug --no-pub --dart-define=API_ORIGIN=http://127.0.0.1:5188

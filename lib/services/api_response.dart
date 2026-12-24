@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'driver_auth_client.dart';
+import 'financial_intents.dart';
 import 'session_auth.dart';
 
 import 'package:http/http.dart' as http;
@@ -46,49 +46,45 @@ http.Response connectionFailure(Object error, {String? message}) {
   );
 }
 
-final _pendingKeys = <(String, String, Uri, String?), String>{};
-
-String createIdempotencyKey() {
-  final random = Random.secure();
-  return List.generate(
-    16,
-    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-  ).join();
-}
-
 Future<http.Response> sendFinancialCommand(
   String method,
   Uri url,
   String token, {
   String? body,
   String? idempotencyKey,
+  Duration timeout = const Duration(seconds: 20),
 }) async {
-  final operation = (SessionAuth.operationSession(token), method, url, body);
-  final key =
-      idempotencyKey ?? _pendingKeys.putIfAbsent(operation, createIdempotencyKey);
-  final request = http.Request(method, url);
-  request.headers.addAll({
-    'Authorization': 'Bearer $token',
-    'Accept': 'application/json',
-    'Idempotency-Key': key,
-    if (body != null) 'Content-Type': 'application/json',
-  });
-  if (body != null) request.body = body;
-
   final client = DriverAuthClient();
   try {
-    final response = await client
-        .send(request)
-        .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 20));
-    final errorCode = responseJson(response)?['code'];
-    if (idempotencyKey == null &&
-        _pendingKeys[operation] == key &&
-        response.statusCode < 500 &&
-        response.statusCode != 401 &&
-        errorCode != 'operation_pending' &&
-        (response.statusCode != 409 || errorCode != null)) {
-      _pendingKeys.remove(operation);
+    final response = await FinancialIntents.instance.send(
+      token: SessionAuth.operationSession(token),
+      method: method,
+      url: url,
+      body: body,
+      initialKey: idempotencyKey,
+      transport: (key) {
+        final request = http.Request(method, url)
+          ..headers.addAll({
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+            'Idempotency-Key': key,
+            if (body != null) 'Content-Type': 'application/json',
+          });
+        if (body != null) request.body = body;
+        return client
+            .send(request)
+            .then(http.Response.fromStream)
+            .timeout(timeout);
+      },
+    );
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        !FinancialIntents.isFinal(response)) {
+      return connectionFailure(
+        StateError('Unrecognized financial response'),
+        message:
+            'Chưa xác nhận được kết quả. Vui lòng kiểm tra trạng thái trước khi thử lại.',
+      );
     }
     return response;
   } catch (error) {

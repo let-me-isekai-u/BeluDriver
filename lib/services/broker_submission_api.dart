@@ -13,14 +13,12 @@ class BrokerSubmissionAttempt {
   BrokerSubmissionAttempt(this.input);
 
   final BrokerSubmissionInput input;
-  final String _key = createIdempotencyKey();
 
   Future<http.Response> submit(String accessToken) => sendFinancialCommand(
     'POST',
     Uri.parse(_url),
     accessToken,
     body: jsonEncode(input.toJson()),
-    idempotencyKey: _key,
   );
 }
 

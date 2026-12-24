@@ -71,17 +71,8 @@ class ApiService {
   // -----------------------------------------------------------
   // 2️⃣ LOGOUT
   // -----------------------------------------------------------
-  static Future<http.Response> Driverlogout(String accessToken) async {
-    final url = Uri.parse("$apiOrigin/api/accountdriverapi/logout");
-
-    try {
-      return await _http
-          .post(url, headers: _authHeaders(accessToken))
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> Driverlogout(String accessToken) =>
+      current.ApiService.Driverlogout(accessToken);
 
   // -----------------------------------------------------------
   // 3️⃣ ĐĂNG KÝ (FORM-DATA + FILE)
@@ -268,21 +259,8 @@ class ApiService {
   // -----------------------------------------------------------
   // 4️⃣ REFRESH TOKEN
   // -----------------------------------------------------------
-  static Future<http.Response> refreshToken({
-    required String refreshToken,
-  }) async {
-    final url = Uri.parse("$_baseUrl/refresh-token");
-
-    try {
-      final body = jsonEncode({"refreshToken": refreshToken});
-
-      return await _http
-          .post(url, headers: _defaultHeaders(), body: body)
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> refreshToken({required String refreshToken}) =>
+      current.ApiService.refreshToken(refreshToken: refreshToken);
 
   // -----------------------------------------------------------
   // 5️⃣ UPDATE PROFILE (PUT – FORM-DATA)
@@ -322,21 +300,8 @@ class ApiService {
   }
 
   //Gửi OTP khi quên mật khẩu
-  static Future<http.Response> sendForgotPasswordOtp({
-    required String phone,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/accountdriverapi/forgot-password");
-
-    try {
-      final body = jsonEncode({"phone": phone});
-
-      return await _http
-          .post(url, headers: _defaultHeaders(), body: body)
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> sendForgotPasswordOtp({required String phone}) =>
+      current.ApiService.sendForgotPasswordOtp(phone: phone);
 
   //Nhập mật khẩu mới khi quên
   static Future<http.Response> resetPassword({
@@ -344,200 +309,59 @@ class ApiService {
     required String challengeId,
     required String otp,
     required String newPassword,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/accountdriverapi/reset-password");
-
-    try {
-      final body = jsonEncode({
-        "phone": phone,
-        "challengeId": challengeId,
-        "otp": otp,
-        "newPassword": newPassword,
-      });
-
-      return await _http
-          .post(url, headers: _defaultHeaders(), body: body)
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.resetPassword(
+    phone: phone,
+    challengeId: challengeId,
+    otp: otp,
+    newPassword: newPassword,
+  );
 
   //Lấy profile tài xế
   static Future<http.Response> getDriverProfile({
     required String accessToken,
-  }) async {
-    final url = Uri.parse("$_baseUrl/profile");
-
-    try {
-      return await _http
-          .get(url, headers: _authHeaders(accessToken))
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getDriverProfile(accessToken: accessToken);
 
   // Đổi mật khẩu
   static Future<http.Response> changePassword({
     required String accessToken,
     required String oldPassword,
     required String newPassword,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/accountdriverapi/change-password");
-
-    print("🔵 [API] CALL CHANGE PASSWORD → $url");
-
-    try {
-      final body = jsonEncode({
-        "oldPassword": oldPassword,
-        "newPassword": newPassword,
-      });
-
-      final res = await _http
-          .post(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-            },
-            body: body,
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] Status: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] ERROR CHANGE PASSWORD: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.changePassword(
+    accessToken: accessToken,
+    oldPassword: oldPassword,
+    newPassword: newPassword,
+  );
 
   //Xoá tài khoản
-  static Future<http.Response> deleteAccount({
-    required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/accountdriverapi/delete");
-
-    print("🔵 [API] CALL DELETE ACCOUNT → $url");
-
-    try {
-      final res = await _http
-          .post(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 30));
-
-      print("📥 [API] Status: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] ERROR DELETE ACCOUNT: $e");
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> deleteAccount({required String accessToken}) =>
+      current.ApiService.deleteAccount(accessToken: accessToken);
 
   //Nạp tiền vào ví tài xế
   static Future<http.Response> depositWallet({
     required String accessToken,
     required double amount,
     required String content,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/paymentapi/deposite");
-
-    print("🔵 [API] DEPOSIT WALLET → $url");
-    print("➡️ amount: $amount | content: $content");
-
-    try {
-      final body = jsonEncode({"amount": amount, "content": content});
-
-      final res = await _http
-          .post(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-            },
-            body: body,
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] DEPOSIT ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.depositWallet(
+    accessToken: accessToken,
+    amount: amount,
+    content: content,
+  );
 
   //lấy danh sách đơn chưa có tài xế nhận
   static Future<http.Response> getWaitingRidesPaged({
     required String accessToken,
     required int page,
     int pageSize = 20,
-  }) async {
-    final url = Uri.parse(
-      "$apiOrigin/api/rideapi/waiting"
-      "?page=$page&pageSize=$pageSize",
-    );
-
-    print("🔵 [API] GET WAITING RIDES PAGED → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] GET WAITING RIDES ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getWaitingRidesPaged(
+    accessToken: accessToken,
+    page: page,
+    pageSize: pageSize,
+  );
 
   //lấy danh sách chuyến xe mà tài xế đang dùng app đã nhận
   static Future<http.Response> getAcceptedRides({
     required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/driverapi/ride-confirmed");
-
-    print("🔵 [API] GET WAITING RIDES → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] GET ACCEPTED RIDES ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getAcceptedRides(accessToken: accessToken);
 
   //xác nhận đơn của tài xế POST
   // xác nhận đơn của tài xế POST
@@ -556,30 +380,7 @@ class ApiService {
   //lịch sử thay đổi số dư ví của tài xế GET
   static Future<http.Response> getWalletHistory({
     required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/paymentapi/history");
-
-    print("🔵 [API] WALLET HISTORY → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] WALLET HISTORY ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getWalletHistory(accessToken: accessToken);
 
   //lấy tỉnh để lọc đơn
   static Future<List<dynamic>> getProvinces() async {
@@ -597,10 +398,13 @@ class ApiService {
         }
       }
 
-      print("⚠️ getProvinces(): Unexpected response ${response.statusCode}");
+      if (kDebugMode)
+        debugPrint(
+          "⚠️ getProvinces(): Unexpected response ${response.statusCode}",
+        );
       return [];
     } catch (e) {
-      print("🔥 getProvinces() ERROR: $e");
+      if (kDebugMode) debugPrint("🔥 getProvinces() ERROR: ${e.runtimeType}");
       return [];
     }
   }
@@ -621,10 +425,13 @@ class ApiService {
         }
       }
 
-      print("⚠️ getDistricts: Unexpected response ${response.statusCode}");
+      if (kDebugMode)
+        debugPrint(
+          "⚠️ getDistricts: Unexpected response ${response.statusCode}",
+        );
       return [];
     } catch (e) {
-      print("🔥 getDistricts() ERROR: $e");
+      if (kDebugMode) debugPrint("🔥 getDistricts() ERROR: ${e.runtimeType}");
       return [];
     }
   }
@@ -654,19 +461,7 @@ class ApiService {
 
   static Future<http.Response> getTrackAsiaPlaceDetail({
     required String placeId,
-  }) async {
-    final url = Uri.parse(
-      "$apiOrigin/api/track-asia/place-detail",
-    ).replace(queryParameters: {"placeId": placeId});
-
-    try {
-      return await _http
-          .get(url, headers: {"Accept": "application/json"})
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getTrackAsiaPlaceDetail(placeId: placeId);
 
   static Future<http.Response> resolveRoutePreview({
     required String fromPlaceId,
@@ -691,9 +486,6 @@ class ApiService {
         ),
       });
 
-      debugPrint("➡️ [resolveRoutePreview] POST $url");
-      debugPrint("➡️ [resolveRoutePreview] body: $body");
-
       final res = await _http
           .post(url, headers: _defaultHeaders(), body: body)
           .timeout(const Duration(seconds: 30));
@@ -711,27 +503,11 @@ class ApiService {
     required String accessToken,
     required int rideId,
     required int rideSource, //
-  }) async {
-    final url = Uri.parse(
-      "$apiOrigin/api/driverapi/ride-detail/$rideId/$rideSource",
-    );
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      return res;
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getRideDetail(
+    accessToken: accessToken,
+    rideId: rideId,
+    rideSource: rideSource,
+  );
 
   // Bắt đầu chuyến đi
   static Future<http.Response> startRide({
@@ -758,58 +534,11 @@ class ApiService {
   // Lấy danh sách chuyến đang đi (status = 3)
   static Future<http.Response> getProcessingRides({
     required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/driverapi/ride-process");
-
-    print("🔵 [API] GET PROCESSING RIDES → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] GET PROCESSING RIDES ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getProcessingRides(accessToken: accessToken);
 
   // Lấy lịch sử chuyến xe (status = 4, 5)
-  static Future<http.Response> getRideHistory({
-    required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/driverapi/ride-history");
-
-    print("🔵 [API] GET RIDE HISTORY → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] GET RIDE HISTORY ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> getRideHistory({required String accessToken}) =>
+      current.ApiService.getRideHistory(accessToken: accessToken);
 
   //tạo yêu cầu rút tiền
   static Future<http.Response> createWithdrawal({
@@ -838,117 +567,31 @@ class ApiService {
   // Lấy danh sách yêu cầu rút tiền của tài xế
   static Future<http.Response> getWithdrawalHistory({
     required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/withdrawalapi/history-withdrawal");
-
-    try {
-      return await _http
-          .post(
-            url,
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-              "Authorization": "Bearer $accessToken",
-            },
-          )
-          .timeout(const Duration(seconds: 30));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getWithdrawalHistory(accessToken: accessToken);
 
   //Lấy danh sách ngân hàng
-  static Future<http.Response> getBanks() async {
-    final url = Uri.parse("https://api.vietqr.io/v2/banks");
-    try {
-      return await _http
-          .get(
-            url,
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 30));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> getBanks() => current.ApiService.getBanks();
 
   static Future<http.Response> searchRideByFromDistrict({
     required String accessToken,
     required int fromDistrictId,
-  }) async {
-    final url = Uri.parse(
-      "$apiOrigin/api/rideapi/search",
-    ).replace(queryParameters: {"fromDistrictId": fromDistrictId.toString()});
-
-    print("🔵 [API] SEARCH RIDE BY DISTRICT → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              'Authorization': 'Bearer $accessToken',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] SEARCH RIDE ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.searchRideByFromDistrict(
+    accessToken: accessToken,
+    fromDistrictId: fromDistrictId,
+  );
 
   // 19.5 Lấy số đơn của các tỉnh
   static Future<http.Response> getRideCountByProvince({
     required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/rideapi/ride-count-by-province");
-
-    return await _http.get(
-      url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $accessToken',
-      },
-    );
-  }
+  }) => current.ApiService.getRideCountByProvince(accessToken: accessToken);
 
   static Future<http.Response> getRideCountByDistrict({
     required String accessToken,
     required int provinceId,
-  }) async {
-    final url = Uri.parse(
-      "$apiOrigin/api/rideapi/ride-count-by-district/$provinceId",
-    );
-
-    print("🔵 [API] GET RIDE COUNT BY DISTRICT → $url");
-
-    try {
-      final res = await _http
-          .get(
-            url,
-            headers: {
-              "Authorization": "Bearer $accessToken",
-              "Accept": "application/json",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] GET RIDE COUNT BY DISTRICT ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.getRideCountByDistrict(
+    accessToken: accessToken,
+    provinceId: provinceId,
+  );
 
   // API #23.5: Tạo đơn / Đẩy đơn
   // POST $apiOrigin/api/v2/ride/create-broker
@@ -990,30 +633,15 @@ class ApiService {
 
       final body = jsonEncode(payload);
 
-      debugPrint("➡️ [createBrokerRide] POST $url");
-      debugPrint(
-        "➡️ [createBrokerRide] headers: Authorization=Bearer(${accessToken.isEmpty ? 'EMPTY' : '***'})",
+      return await sendFinancialCommand(
+        'POST',
+        url,
+        accessToken,
+        body: body,
+        timeout: const Duration(seconds: 30),
       );
-      debugPrint("➡️ [createBrokerRide] body: $body");
-
-      final res = await _http
-          .post(
-            url,
-            headers: {
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Authorization": "Bearer $accessToken",
-            },
-            body: body,
-          )
-          .timeout(const Duration(seconds: 30));
-
-      debugPrint("⬅️ [createBrokerRide] status: ${res.statusCode}");
-
-      return res;
-    } catch (e, st) {
-      debugPrint("🔥 [createBrokerRide] ERROR: $e");
-      debugPrint("🔥 [createBrokerRide] STACK: $st");
+    } catch (e) {
+      debugPrint('[createBrokerRide] Error type=${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -1021,25 +649,8 @@ class ApiService {
   // API #24: Lấy danh sách các chuyến đã đẩy lên (status = 1,2,3)
   // GET $apiOrigin/api/rideapi/ride-broker
   // Bearer Token: Access Token
-  static Future<http.Response> getBrokerRides({
-    required String accessToken,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/rideapi/ride-broker");
-
-    try {
-      return await _http
-          .get(
-            url,
-            headers: {
-              "Accept": "application/json",
-              "Authorization": "Bearer $accessToken",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-    } catch (e) {
-      return _errorResponse(e);
-    }
-  }
+  static Future<http.Response> getBrokerRides({required String accessToken}) =>
+      current.ApiService.getBrokerRides(accessToken: accessToken);
 
   ///huỷ chuyển đã bắn (API 25)
   static Future<http.Response> cancelBrokerRide({
@@ -1079,61 +690,17 @@ class ApiService {
   static Future<http.Response> createDepositRequest({
     required String accessToken,
     required int amount,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/depositapi/create");
-
-    print("🔵 [API] CREATE DEPOSIT REQUEST → $url");
-    print("➡️ amount: $amount");
-
-    try {
-      final res = await _http
-          .post(
-            url,
-            headers: {
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Authorization": "Bearer $accessToken",
-            },
-            body: jsonEncode({"amount": amount}),
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] CREATE DEPOSIT REQUEST ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.createDepositRequest(
+    accessToken: accessToken,
+    amount: amount,
+  );
 
   // 4.2. API hủy yêu cầu nạp tiền
   static Future<http.Response> cancelDepositRequest({
     required String accessToken,
     required int depositId,
-  }) async {
-    final url = Uri.parse("$apiOrigin/api/depositapi/cancel/$depositId");
-
-    print("🔵 [API] CANCEL DEPOSIT REQUEST → $url");
-    print("➡️ depositId: $depositId");
-
-    try {
-      final res = await _http
-          .put(
-            url,
-            headers: {
-              "Accept": "application/json",
-              "Authorization": "Bearer $accessToken",
-            },
-          )
-          .timeout(const Duration(seconds: 20));
-
-      print("📥 [API] STATUS: ${res.statusCode}");
-
-      return res;
-    } catch (e) {
-      print("❌ [API] CANCEL DEPOSIT REQUEST ERROR: $e");
-      return _errorResponse(e);
-    }
-  }
+  }) => current.ApiService.cancelDepositRequest(
+    accessToken: accessToken,
+    depositId: depositId,
+  );
 }

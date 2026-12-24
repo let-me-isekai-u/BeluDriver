@@ -33,7 +33,7 @@ void main() {
         expect(body['walletType'], 'reward');
         expect(body['feeVersion'], 7);
         expect(body['fee'], isNull);
-        return http.Response('{}', 200);
+        return http.Response('{"success":true,"data":{"id":1}}', 200);
       }),
     );
   });

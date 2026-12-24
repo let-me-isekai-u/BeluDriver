@@ -266,8 +266,6 @@ class ApiService {
   }) async {
     final url = Uri.parse("$apiOrigin/api/accountdriverapi/change-password");
 
-    print("🔵 [API] CALL CHANGE PASSWORD → $url");
-
     try {
       final body = jsonEncode({
         "oldPassword": oldPassword,
@@ -286,11 +284,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] Status: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] Status: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] ERROR CHANGE PASSWORD: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] ERROR CHANGE PASSWORD: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -300,8 +299,6 @@ class ApiService {
     required String accessToken,
   }) async {
     final url = Uri.parse("$apiOrigin/api/accountdriverapi/delete");
-
-    print("🔵 [API] CALL DELETE ACCOUNT → $url");
 
     try {
       final res = await _http
@@ -314,11 +311,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 30));
 
-      print("📥 [API] Status: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] Status: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] ERROR DELETE ACCOUNT: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] ERROR DELETE ACCOUNT: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -330,9 +328,6 @@ class ApiService {
     required String content,
   }) async {
     final url = Uri.parse("$apiOrigin/api/paymentapi/deposite");
-
-    print("🔵 [API] DEPOSIT WALLET → $url");
-    print("➡️ amount: $amount | content: $content");
 
     try {
       final body = jsonEncode({"amount": amount, "content": content});
@@ -349,11 +344,11 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] DEPOSIT ERROR: $e");
+      if (kDebugMode) debugPrint("❌ [API] DEPOSIT ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -369,8 +364,6 @@ class ApiService {
       "?page=$page&pageSize=$pageSize",
     );
 
-    print("🔵 [API] GET WAITING RIDES PAGED → $url");
-
     try {
       final res = await _http
           .get(
@@ -382,11 +375,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] GET WAITING RIDES ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] GET WAITING RIDES ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -397,8 +391,6 @@ class ApiService {
   }) async {
     final url = Uri.parse("$apiOrigin/api/driverapi/ride-confirmed");
 
-    print("🔵 [API] GET WAITING RIDES → $url");
-
     try {
       final res = await _http
           .get(
@@ -410,11 +402,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] GET ACCEPTED RIDES ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] GET ACCEPTED RIDES ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -441,8 +434,6 @@ class ApiService {
   }) async {
     final url = Uri.parse("$apiOrigin/api/paymentapi/history");
 
-    print("🔵 [API] WALLET HISTORY → $url");
-
     try {
       final res = await _http
           .get(
@@ -454,11 +445,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] WALLET HISTORY ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] WALLET HISTORY ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -479,10 +471,13 @@ class ApiService {
         }
       }
 
-      print("⚠️ getProvinces(): Unexpected response ${response.statusCode}");
+      if (kDebugMode)
+        debugPrint(
+          "⚠️ getProvinces(): Unexpected response ${response.statusCode}",
+        );
       return [];
     } catch (e) {
-      print("🔥 getProvinces() ERROR: $e");
+      if (kDebugMode) debugPrint("🔥 getProvinces() ERROR: ${e.runtimeType}");
       return [];
     }
   }
@@ -503,10 +498,13 @@ class ApiService {
         }
       }
 
-      print("⚠️ getDistricts: Unexpected response ${response.statusCode}");
+      if (kDebugMode)
+        debugPrint(
+          "⚠️ getDistricts: Unexpected response ${response.statusCode}",
+        );
       return [];
     } catch (e) {
-      print("🔥 getDistricts() ERROR: $e");
+      if (kDebugMode) debugPrint("🔥 getDistricts() ERROR: ${e.runtimeType}");
       return [];
     }
   }
@@ -605,9 +603,6 @@ class ApiService {
           quantity: quantity,
         ),
       });
-
-      debugPrint("➡️ [resolveRoutePreview] POST $url");
-      debugPrint("➡️ [resolveRoutePreview] body: $body");
 
       final res = await _http
           .post(url, headers: _defaultHeaders(), body: body)
@@ -768,8 +763,6 @@ class ApiService {
   }) async {
     final url = Uri.parse("$apiOrigin/api/driverapi/ride-process");
 
-    print("🔵 [API] GET PROCESSING RIDES → $url");
-
     try {
       final res = await _http
           .get(
@@ -781,11 +774,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] GET PROCESSING RIDES ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] GET PROCESSING RIDES ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -796,8 +790,6 @@ class ApiService {
   }) async {
     final url = Uri.parse("$apiOrigin/api/driverapi/ride-history");
 
-    print("🔵 [API] GET RIDE HISTORY → $url");
-
     try {
       final res = await _http
           .get(
@@ -809,18 +801,22 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] GET RIDE HISTORY ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] GET RIDE HISTORY ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
 
-  static Future<http.Response> getWithdrawalFees(String token) =>
-      _http.get(Uri.parse("$apiOrigin/api/withdrawalapi/fees"),
-          headers: _authHeaders(token)).timeout(const Duration(seconds: 20));
+  static Future<http.Response> getWithdrawalFees(String token) => _http
+      .get(
+        Uri.parse("$apiOrigin/api/withdrawalapi/fees"),
+        headers: _authHeaders(token),
+      )
+      .timeout(const Duration(seconds: 20));
 
   //tạo yêu cầu rút tiền
   static Future<http.Response> createWithdrawal({
@@ -898,8 +894,6 @@ class ApiService {
       "$apiOrigin/api/rideapi/search",
     ).replace(queryParameters: {"fromDistrictId": fromDistrictId.toString()});
 
-    print("🔵 [API] SEARCH RIDE BY DISTRICT → $url");
-
     try {
       final res = await _http
           .get(
@@ -911,11 +905,11 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] SEARCH RIDE ERROR: $e");
+      if (kDebugMode) debugPrint("❌ [API] SEARCH RIDE ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -943,8 +937,6 @@ class ApiService {
       "$apiOrigin/api/rideapi/ride-count-by-district/$provinceId",
     );
 
-    print("🔵 [API] GET RIDE COUNT BY DISTRICT → $url");
-
     try {
       final res = await _http
           .get(
@@ -956,11 +948,14 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] GET RIDE COUNT BY DISTRICT ERROR: $e");
+      if (kDebugMode)
+        debugPrint(
+          "❌ [API] GET RIDE COUNT BY DISTRICT ERROR: ${e.runtimeType}",
+        );
       return _errorResponse(e);
     }
   }
@@ -1005,30 +1000,15 @@ class ApiService {
 
       final body = jsonEncode(payload);
 
-      debugPrint("➡️ [createBrokerRide] POST $url");
-      debugPrint(
-        "➡️ [createBrokerRide] headers: Authorization=Bearer(${accessToken.isEmpty ? 'EMPTY' : '***'})",
+      return await sendFinancialCommand(
+        'POST',
+        url,
+        accessToken,
+        body: body,
+        timeout: const Duration(seconds: 30),
       );
-      debugPrint("➡️ [createBrokerRide] body: $body");
-
-      final res = await _http
-          .post(
-            url,
-            headers: {
-              "Accept": "application/json",
-              "Content-Type": "application/json",
-              "Authorization": "Bearer $accessToken",
-            },
-            body: body,
-          )
-          .timeout(const Duration(seconds: 30));
-
-      debugPrint("⬅️ [createBrokerRide] status: ${res.statusCode}");
-
-      return res;
-    } catch (e, st) {
-      debugPrint("🔥 [createBrokerRide] ERROR: $e");
-      debugPrint("🔥 [createBrokerRide] STACK: $st");
+    } catch (e) {
+      debugPrint('[createBrokerRide] Error type=${e.runtimeType}');
       return _errorResponse(e);
     }
   }
@@ -1099,9 +1079,6 @@ class ApiService {
   }) async {
     final url = Uri.parse("$apiOrigin/api/depositapi/create");
 
-    print("🔵 [API] CREATE DEPOSIT REQUEST → $url");
-    print("➡️ amount: $amount");
-
     try {
       final res = await _http
           .post(
@@ -1115,11 +1092,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] CREATE DEPOSIT REQUEST ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] CREATE DEPOSIT REQUEST ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }
@@ -1130,9 +1108,6 @@ class ApiService {
     required int depositId,
   }) async {
     final url = Uri.parse("$apiOrigin/api/depositapi/cancel/$depositId");
-
-    print("🔵 [API] CANCEL DEPOSIT REQUEST → $url");
-    print("➡️ depositId: $depositId");
 
     try {
       final res = await _http
@@ -1145,11 +1120,12 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 20));
 
-      print("📥 [API] STATUS: ${res.statusCode}");
+      if (kDebugMode) debugPrint("📥 [API] STATUS: ${res.statusCode}");
 
       return res;
     } catch (e) {
-      print("❌ [API] CANCEL DEPOSIT REQUEST ERROR: $e");
+      if (kDebugMode)
+        debugPrint("❌ [API] CANCEL DEPOSIT REQUEST ERROR: ${e.runtimeType}");
       return _errorResponse(e);
     }
   }

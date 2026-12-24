@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../models/broker_submission.dart';
 import '../../services/api_response.dart';
 import '../../services/broker_submission_api.dart';
+import '../../services/financial_intents.dart';
 import '../../services/token_storage.dart';
 import '../../ui/ui.dart';
 import '../popup_list/action_success_popup.dart';
@@ -81,15 +82,7 @@ class _DriverBookingScreenState extends State<DriverBookingScreen> {
         _offer.clear();
         _earn.clear();
       } else {
-        final code = body?['code'];
-        final definitiveRejection =
-            response.statusCode >= 400 &&
-            response.statusCode < 500 &&
-            response.statusCode != 401 &&
-            response.statusCode != 408 &&
-            response.statusCode != 429 &&
-            code != 'operation_pending';
-        if (definitiveRejection) {
+        if (FinancialIntents.isFinal(response)) {
           _pending = null;
         }
         _error = response.statusCode == 404

@@ -252,7 +252,7 @@ void main() {
           final mock = MockClient((r) async {
             if (r.method == 'PUT') {
               writes++;
-              return http.Response('{}', 200);
+              return http.Response('{"success":true}', 200);
             }
             return http.Response(
               jsonEncode({
