@@ -1,5 +1,7 @@
 # beludriver_app
 
+[Nhật ký build Android để tải lên Google Play](docs/google-play-builds.md)
+
 [Quyết định tạm ẩn nút quét QR Nhà xe trên màn hình đăng nhập và cách bật lại](docs/carrier-qr-login.md)
 
 [Cấu hình đo lượt cài đặt cho Meta Ads và Google Ads](docs/app-install-ads.md)

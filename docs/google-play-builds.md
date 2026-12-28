@@ -1,0 +1,18 @@
+# BeluDriver trên Google Play
+
+Package Android là `com.beludriver.beluga`. Mã dùng để tải bản mới lên Google Play nằm sau dấu `+` trong trường `version` của `pubspec.yaml`.
+
+## Mỗi lần build để bàn giao
+
+1. Đối chiếu mã cao nhất đã sử dụng trên Play Console, kể cả các kênh thử nghiệm. Ghi mã mới vào `pubspec.yaml` trước khi build.
+2. Chạy `flutter build appbundle --release` ở thư mục gốc và dùng upload key của ứng dụng. Lấy file từ `build/app/outputs/bundle/release/app-release.aab`.
+3. Xác minh package, mã phiên bản và chữ ký trong bundle. Lưu bản bàn giao với tên `BeluDriver-<phiên bản>+<mã>.aab`.
+4. Thêm một dòng vào nhật ký sau mỗi lần build bàn giao. Cập nhật trạng thái khi Play Console đã nhận file hoặc khi bản build được thay thế.
+
+## Nhật ký build
+
+| Ngày | Phiên bản | Mã | File | Trạng thái |
+| --- | --- | --- | --- | --- |
+| 2026-12-24 | 1.2.7 | 31 | `BeluDriver-1.2.7+31.aab` | Đã build và xác minh. Được thay trong gói bàn giao bằng mã 37. |
+| 2026-12-24 | 1.2.7 | 37 | `BeluDriver-1.2.7+37.aab` | Đã build và xác minh chữ ký, target API 36 và căn chỉnh 16 KB. |
+| 2026-12-28 | 1.2.7 | 38 | `app-release.apk` | APK cài trực tiếp trên Android 15. Đã xác minh chữ ký, cập nhật từ mã 27 và mở ứng dụng. Chưa tạo AAB hay tải lên Google Play cho mã 38. |
