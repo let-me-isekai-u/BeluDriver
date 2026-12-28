@@ -17,3 +17,4 @@ Package Android là `com.beludriver.beluga`. Mã dùng để tải bản mới l
 | 2026-12-24 | 1.2.7 | 37 | `BeluDriver-1.2.7+37.aab` | Đã build và xác minh chữ ký, target API 36 và căn chỉnh 16 KB. |
 | 2026-12-28 | 1.2.7 | 38 | `app-release.apk` | APK cài trực tiếp trên Android 15. Đã xác minh chữ ký, cập nhật từ mã 27 và mở ứng dụng. |
 | 2026-12-28 | 1.2.7 | 38 | `BeluDriver-1.2.7+38.aab` | Đã kiểm tra cấu trúc, chữ ký khớp bản 37, target API 36 và căn chỉnh 16 KB. Chưa đối chiếu mã trên Play Console hoặc tải lên. |
+| 2026-12-28 | 1.2.8 | 39 | `BeluDriver-1.2.8+39.aab` | Bản mã giới thiệu từ commit `159512a`. Đã xác minh chữ ký khớp bản 38, target API 36 và căn chỉnh 16 KB. Chưa đối chiếu mã trên Play Console hoặc tải lên. |
