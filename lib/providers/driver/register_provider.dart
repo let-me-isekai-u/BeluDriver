@@ -6,6 +6,7 @@ enum RegistrationField {
   fullName,
   email,
   licenseNumber,
+  referralCode,
   region,
   phone,
   confirmPhone,
@@ -30,6 +31,7 @@ class RegisterProvider extends ChangeNotifier {
   final TextEditingController confirmPasswordController =
       TextEditingController();
   final TextEditingController licenseNumberController = TextEditingController();
+  final referralCodeController = TextEditingController();
 
   bool agreeTerms = false;
   bool agreeCamera = false;
@@ -46,6 +48,7 @@ class RegisterProvider extends ChangeNotifier {
       RegistrationField.fullName,
       RegistrationField.email,
       RegistrationField.licenseNumber,
+      RegistrationField.referralCode,
       RegistrationField.region,
     ],
     [
@@ -208,6 +211,11 @@ class RegisterProvider extends ChangeNotifier {
         return licenseNumberController.text.trim().isEmpty
             ? 'Biển số xe không được để trống'
             : null;
+      case RegistrationField.referralCode:
+        final code = referralCodeController.text.trim();
+        return code.isEmpty || RegExp(r'^\+?[0-9]{8,15}$').hasMatch(code)
+            ? null
+            : 'Nhập số điện thoại của tài xế giới thiệu hoặc để trống';
       case RegistrationField.region:
         return selectedRegion == null ? 'Vui lòng chọn miền hoạt động' : null;
       case RegistrationField.phone:
@@ -344,12 +352,20 @@ class RegisterProvider extends ChangeNotifier {
         region: selectedRegion!,
         challengeId: _challengeId!,
         otp: otpController.text.trim(),
+        referredByCode: referralCodeController.text,
       );
       if (_disposed) return false;
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           responseJson(response)?['success'] != false) {
         registrationCompleted = true;
         return true;
+      }
+      if (responseJson(response)?['code'] == 'invalid_driver_referral_code') {
+        fieldErrors[RegistrationField.referralCode] = apiErrorMessage(
+          response,
+          'Mã giới thiệu tài xế không hợp lệ.',
+        );
+        return false;
       }
       if (response.statusCode >= 500 || response.statusCode == 408) {
         registrationOutcomeUnknown = true;
@@ -389,6 +405,7 @@ class RegisterProvider extends ChangeNotifier {
     passwordController.dispose();
     confirmPasswordController.dispose();
     licenseNumberController.dispose();
+    referralCodeController.dispose();
     super.dispose();
   }
 }

@@ -267,6 +267,36 @@ void main() {
   );
 
   test(
+    'submits a trimmed referral and shows a rejected code on its field',
+    () async {
+      form.referralCodeController.text = ' +84910000123 ';
+      await http.runWithClient(
+        () async {
+          expect(await form.requestRegistrationChallenge(), isTrue);
+          form.otpController.text = '012345';
+          expect(await submit(), isFalse);
+          expect(form.firstInvalidField, RegistrationField.referralCode);
+          expect(
+            form.fieldErrors[RegistrationField.referralCode],
+            'Mã không hợp lệ.',
+          );
+          expect(form.hasMatchingChallenge, isTrue);
+        },
+        () => MockClient.streaming((request, _) async {
+          if (request is http.MultipartRequest) {
+            expect(request.fields['referredByCode'], '+84910000123');
+            return reply({
+              'code': 'invalid_driver_referral_code',
+              'message': 'Mã không hợp lệ.',
+            }, 400);
+          }
+          return reply({'challengeId': 'one'});
+        }),
+      );
+    },
+  );
+
+  test(
     'resend replaces challenge, clears OTP, and uses no invented cooldown',
     () async {
       var sent = 0;

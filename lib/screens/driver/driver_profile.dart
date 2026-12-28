@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:beludriver_app/services/token_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -566,6 +567,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
       endIndent: 16,
       color: Brand.lineSoft,
     );
+    final referralCode = profile.referralCode;
 
     return Material(
       color: Colors.white,
@@ -589,6 +591,19 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
             label: 'Email',
             value: profile.email.isEmpty ? 'Chưa cập nhật' : profile.email,
           ),
+          if (referralCode != null && referralCode.isNotEmpty) ...[
+            divider,
+            _buildInfoLine(
+              icon: Icons.person_add_alt_1_outlined,
+              label: 'Mã giới thiệu',
+              value: referralCode,
+              trailing: IconButton(
+                tooltip: 'Sao chép mã giới thiệu',
+                icon: const Icon(Icons.copy_outlined),
+                onPressed: () => _copyReferralCode(referralCode),
+              ),
+            ),
+          ],
           const Divider(height: 1, thickness: 1, color: Brand.line),
           _buildOnboardingSection(theme, onboarding),
           divider,
@@ -604,6 +619,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
     required IconData icon,
     required String label,
     required String value,
+    Widget? trailing,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
@@ -643,9 +659,25 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );
+  }
+
+  Future<void> _copyReferralCode(String code) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: code));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã sao chép mã giới thiệu')),
+      );
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể sao chép mã giới thiệu')),
+      );
+    }
   }
 
   Widget _buildLogoutButton(ProfileProvider provider) {

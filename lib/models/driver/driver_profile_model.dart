@@ -3,6 +3,7 @@ class DriverProfileModel {
   final String fullName;
   final String email;
   final String phone;
+  final String? referralCode;
   final String licenseNumber;
   final double wallet;
   final double rewardWallet;
@@ -15,6 +16,7 @@ class DriverProfileModel {
     required this.fullName,
     required this.email,
     required this.phone,
+    this.referralCode,
     required this.licenseNumber,
     required this.wallet,
     this.rewardWallet = 0,
@@ -29,6 +31,7 @@ class DriverProfileModel {
       fullName: json['fullName']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
+      referralCode: json['referralCode']?.toString().trim(),
       licenseNumber: json['licenseNumber']?.toString() ?? '',
       rewardWallet: (json['rewardWallet'] as num?)?.toDouble() ?? 0,
       wallet: (json['wallet'] as num?)?.toDouble() ?? 0.0,
@@ -48,6 +51,7 @@ class DriverProfileModel {
       'fullName': fullName,
       'email': email,
       'phone': phone,
+      'referralCode': referralCode,
       'licenseNumber': licenseNumber,
       'wallet': wallet,
       'rewardWallet': rewardWallet,

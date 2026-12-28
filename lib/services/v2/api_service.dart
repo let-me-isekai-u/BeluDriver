@@ -204,8 +204,10 @@ class ApiService {
     required int region,
     required String challengeId,
     required String otp,
+    String? referredByCode,
   }) async {
     final url = Uri.parse("$_baseUrl/driver-register-ver2");
+    final referralCode = referredByCode?.trim() ?? '';
     final stopwatch = Stopwatch()..start();
     final logTag = kDebugMode
         ? '[REGISTER_API #${++_registerDebugSequence}]'
@@ -222,6 +224,9 @@ class ApiService {
       request.fields["region"] = region.toString();
       request.fields["challengeId"] = challengeId;
       request.fields["otp"] = otp;
+      if (referralCode.isNotEmpty) {
+        request.fields["referredByCode"] = referralCode;
+      }
 
       if (kDebugMode) {
         debugPrint('$logTag REQUEST POST $url');
@@ -239,7 +244,7 @@ class ApiService {
           '$logTag RESPONSE status=${response.statusCode} elapsedMs=${stopwatch.elapsedMilliseconds} bytes=${response.bodyBytes.length} contentType=${response.headers['content-type']}',
         );
         debugPrint(
-          '$logTag diagnostics=${_registrationDebugBody(response, [password, email, phone, fullName, licenseNumber, challengeId, otp])}',
+          '$logTag diagnostics=${_registrationDebugBody(response, [password, email, phone, fullName, licenseNumber, challengeId, otp, referralCode])}',
         );
       }
       return response;

@@ -113,10 +113,21 @@ void main() {
         tester.getRect(find.text('Tiếp tục')).bottom,
         lessThanOrEqualTo(318),
       );
-      expect(license.textInputAction, TextInputAction.done);
+      expect(license.textInputAction, TextInputAction.next);
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+      final referral = tester.widget<TextField>(
+        field('Mã giới thiệu (nếu có)'),
+      );
+      expect(referral.focusNode!.hasFocus, isTrue);
+      expect(
+        tester.getRect(field('Mã giới thiệu (nếu có)')).bottom,
+        lessThanOrEqualTo(318),
+      );
+      expect(referral.textInputAction, TextInputAction.done);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(license.focusNode!.hasFocus, isFalse);
+      expect(referral.focusNode!.hasFocus, isFalse);
       expect(field('Số điện thoại'), findsNothing);
       expect(tester.takeException(), isNull);
     },
