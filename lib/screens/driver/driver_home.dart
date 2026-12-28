@@ -12,9 +12,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/driver/driver_profile_model.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/driver/deposit_provider.dart';
+import '../../providers/driver/driver_announcement_provider.dart';
 import 'withdraw_dialog.dart';
 import '../../services/client_usage.dart';
 import '../../widgets/driver_ui.dart';
+import '../../widgets/home_notice.dart';
 import '../chat_to_order/chat_group_list_screen.dart';
 import '../kyc/kyc_deposit_requirement_popup.dart';
 import '../kyc/kyc_popup.dart';
@@ -39,6 +41,7 @@ class DriverHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => DriverAnnouncementProvider()..start()),
         ChangeNotifierProvider(lazy: false, create: (_) => ClientUsage()..start()),
         ChangeNotifierProvider(create: (_) => HomeProvider()..initialize()),
         ChangeNotifierProvider(create: (_) => DepositProvider()),
@@ -297,6 +300,7 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
 
     if (!mounted) return;
     setState(() => _currentIndex = index);
+    if (index == 2) unawaited(context.read<DriverAnnouncementProvider>().refresh());
   }
 
 
@@ -432,7 +436,19 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
             )
           : null,
       body: _currentIndex == 2
-          ? Column(children: [const DriverLocationTile(), Expanded(child: screens[_currentIndex])])
+          ? Column(children: [
+              Consumer<DriverAnnouncementProvider>(builder: (context, provider, _) {
+                final notice = provider.announcement;
+                return HomeNotice(
+                  text: notice.text,
+                  linkText: notice.linkText,
+                  link: notice.link,
+                  useTopSafeArea: false,
+                );
+              }),
+              const DriverLocationTile(),
+              Expanded(child: screens[_currentIndex]),
+            ])
           : AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: screens[_currentIndex]),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
