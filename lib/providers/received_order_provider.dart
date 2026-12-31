@@ -59,7 +59,11 @@ class RecieveOrderProvider extends ChangeNotifier {
       _pagesInFlight.contains(pagingController.firstPageKey) &&
       _waitingRides.isEmpty;
 
-  RecieveOrderProvider() {
+  final String? reminderBatch;
+  bool _disposed = false;
+
+  RecieveOrderProvider({this.reminderBatch}) {
+    if (reminderBatch != null) _sortOption = WaitingRideSortOption.pickupTimeAsc;
     pagingController.addPageRequestListener((pageKey) {
       fetchNewRidesPage(pageKey);
     });
@@ -67,11 +71,13 @@ class RecieveOrderProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     pagingController.dispose();
     super.dispose();
   }
 
   Future<void> init() async {
+    if (reminderBatch != null) return;
     await Future.wait([loadProvinces(), loadMyBrokerRideIds()]);
   }
 
@@ -224,6 +230,24 @@ class RecieveOrderProvider extends ChangeNotifier {
 
       final token = await _getToken();
 
+      if (_disposed) return;
+      final batch = reminderBatch;
+      if (batch != null) {
+        final res = await ApiService.getRemindedRides(accessToken: token, batch: batch);
+        if (_disposed) return;
+        if (res.statusCode != 200) {
+          pagingController.error = apiErrorMessage(res, 'Không thể tải chuyến được nhắc.');
+          return;
+        }
+        final body = jsonDecode(res.body);
+        final items = (body['data'] as List)
+            .map((item) => WaitingRide.fromJson(item as Map<String, dynamic>))
+            .where((ride) => ride.rideSource == 2)
+            .toList();
+        _setWaitingRidePage(items, nextPageKey: null, replaceExisting: true);
+        notifyListeners();
+        return;
+      }
       if (selectedDistrictId != null) {
         final res = await ApiService.searchRideByFromDistrict(
           accessToken: token,
@@ -292,7 +316,7 @@ class RecieveOrderProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint("Lỗi phân trang: ${e.runtimeType}");
-      pagingController.error = e;
+      if (!_disposed) pagingController.error = e;
     } finally {
       _pagesInFlight.remove(pageKey);
     }
@@ -400,6 +424,7 @@ class RecieveOrderProvider extends ChangeNotifier {
       rideSource: ride.rideSource,
     );
 
+    if (_disposed) return {'success': false, 'reason': 'error'};
     final int code = res.statusCode;
     final bool httpOk = code >= 200 && code < 300;
 

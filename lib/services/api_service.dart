@@ -354,6 +354,14 @@ class ApiService {
   }
 
   //lấy danh sách đơn chưa có tài xế nhận
+  static Future<http.Response> getRemindedRides({
+    required String accessToken,
+    required String batch,
+  }) => _http.get(
+    Uri.parse("$apiOrigin/api/rideapi/reminders/${Uri.encodeComponent(batch)}"),
+    headers: {"Authorization": "Bearer $accessToken", "Accept": "application/json"},
+  ).timeout(const Duration(seconds: 20));
+
   static Future<http.Response> getWaitingRidesPaged({
     required String accessToken,
     required int page,

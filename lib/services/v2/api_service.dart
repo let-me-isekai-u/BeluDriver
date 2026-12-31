@@ -353,6 +353,11 @@ class ApiService {
   );
 
   //lấy danh sách đơn chưa có tài xế nhận
+  static Future<http.Response> getRemindedRides({
+    required String accessToken,
+    required String batch,
+  }) => current.ApiService.getRemindedRides(accessToken: accessToken, batch: batch);
+
   static Future<http.Response> getWaitingRidesPaged({
     required String accessToken,
     required int page,

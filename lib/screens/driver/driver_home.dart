@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../services/firebase_notification_service.dart';
 import '../../features/driver_location/driver_gps_tracker.dart';
 import '../../features/driver_location/driver_location_tile.dart';
 
@@ -117,11 +118,40 @@ class _DriverHomeViewState extends State<_DriverHomeView> {
   @override
   void initState() {
     super.initState();
+    FirebaseNotificationService.reminders.addListener(_openReminder);
+    _openReminder();
     unawaited(DriverGpsTracker.instance.restore());
+  }
+
+  void _openReminder() {
+    if (FirebaseNotificationService.reminders.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final batch = FirebaseNotificationService.reminders.take();
+      if (batch == null) return;
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/broker-reminder'),
+        builder: (routeContext) => RecieveOrderScreen(
+          reminderBatch: batch,
+          onShowAll: () {
+            Navigator.of(routeContext).pop();
+            if (mounted) {
+              unawaited(_handleNavigationRequest(0, context.read<HomeProvider>()));
+            }
+          },
+          onReceiveSuccessNavigateToActivity: () {
+            Navigator.of(routeContext).pop();
+            if (mounted) _navigateToActivityTab(0);
+          },
+        ),
+      ));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    FirebaseNotificationService.reminders.removeListener(_openReminder);
     unawaited(DriverGpsTracker.instance.stop(disableServer: false));
     super.dispose();
   }

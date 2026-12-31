@@ -19,7 +19,26 @@ class ForegroundNotifications {
   }
 }
 
+/// Keep taps until the authenticated driver home has mounted, including cold starts.
+class BrokerReminderTaps extends ValueNotifier<String?> {
+  BrokerReminderTaps() : super(null);
+  static final _id = RegExp(
+    r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$',
+  );
+
+  void open(Object? id) {
+    if (id is String && _id.hasMatch(id)) value = id;
+  }
+
+  String? take() {
+    final id = value;
+    value = null;
+    return id;
+  }
+}
+
 class FirebaseNotificationService {
+  static final reminders = BrokerReminderTaps();
   static const String _channelId = 'high_importance_channel';
   static const String _channelName = 'High Importance Notifications';
   static const String _channelDescription = 'Notifications for driver updates';
@@ -83,13 +102,23 @@ class FirebaseNotificationService {
         android: androidInit,
         iOS: iosInit,
       ),
-      onDidReceiveNotificationResponse: (details) {},
+      onDidReceiveNotificationResponse: (details) =>
+          reminders.open(details.payload),
     );
 
     if (_listening) return;
     _listening = true;
     FirebaseMessaging.onMessage.listen(_onMessage);
     FirebaseMessaging.onMessageOpenedApp.listen(_onMessageOpened);
+    final initial = await _messaging.getInitialMessage();
+    if (initial != null) {
+      _onMessageOpened(initial);
+    } else {
+      final launch = await _localNoti.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true) {
+        reminders.open(launch?.notificationResponse?.payload);
+      }
+    }
   }
 
   static Future<String?> getDeviceToken() async {
@@ -120,6 +149,7 @@ class FirebaseNotificationService {
         id: (message.data['notificationId'] ?? message).hashCode & 0x7fffffff,
         title: title,
         body: body,
+        payload: message.data['brokerReminderId']?.toString(),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
@@ -144,6 +174,6 @@ class FirebaseNotificationService {
   }
 
   static void _onMessageOpened(RemoteMessage message) {
-    debugPrint('[OPEN] Notification tapped: [notification]');
+    reminders.open(message.data['brokerReminderId']);
   }
 }

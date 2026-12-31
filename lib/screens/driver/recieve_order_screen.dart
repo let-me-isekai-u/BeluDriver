@@ -18,7 +18,12 @@ class RecieveOrderScreen extends StatelessWidget {
   const RecieveOrderScreen({
     super.key,
     this.onReceiveSuccessNavigateToActivity,
+    this.reminderBatch,
+    this.onShowAll,
   });
+
+  final String? reminderBatch;
+  final VoidCallback? onShowAll;
 
   /// Sau khi đóng popup nhận đơn thành công — chuyển sang tab Hoạt động (Đang diễn ra).
   final VoidCallback? onReceiveSuccessNavigateToActivity;
@@ -26,8 +31,9 @@ class RecieveOrderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => RecieveOrderProvider(),
+      create: (_) => RecieveOrderProvider(reminderBatch: reminderBatch),
       child: _RecieveOrderView(
+        onShowAll: onShowAll,
         onReceiveSuccessNavigateToActivity: onReceiveSuccessNavigateToActivity,
       ),
     );
@@ -35,7 +41,8 @@ class RecieveOrderScreen extends StatelessWidget {
 }
 
 class _RecieveOrderView extends StatefulWidget {
-  const _RecieveOrderView({this.onReceiveSuccessNavigateToActivity});
+  const _RecieveOrderView({this.onReceiveSuccessNavigateToActivity, this.onShowAll});
+  final VoidCallback? onShowAll;
 
   final VoidCallback? onReceiveSuccessNavigateToActivity;
 
@@ -83,7 +90,7 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
       if (!mounted) return;
       final provider = context.read<RecieveOrderProvider>();
       await provider.init();
-      await provider.ensureInitialWaitingOrdersLoaded();
+      if (mounted) await provider.ensureInitialWaitingOrdersLoaded();
     });
   }
 
@@ -235,16 +242,20 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
         final bottomPadding = 12.0 + 24.0 + bottomSafe;
 
         return Scaffold(
+          appBar: provider.reminderBatch == null ? null : AppBar(
+            title: Text(provider.waitingRideCount == 1 ? 'Chi tiết chuyến' : 'Chuyến được nhắc'),
+            actions: [TextButton(onPressed: widget.onShowAll, child: const Text('Tất cả đơn'))],
+          ),
           backgroundColor: theme.scaffoldBackgroundColor,
           body: SafeArea(
             bottom: false,
             child: Column(
               children: [
-                _buildSortFilter(context, provider),
+                if (provider.reminderBatch == null) _buildSortFilter(context, provider),
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: () async {
-                      await provider.loadMyBrokerRideIds();
+                      if (provider.reminderBatch == null) await provider.loadMyBrokerRideIds();
                       await provider.refreshWaitingOrders();
                     },
                     child: SafeArea(
@@ -696,6 +707,16 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
   }
 
   Widget _buildEmptyPlaceholder(BuildContext context) {
+    if (context.read<RecieveOrderProvider>().reminderBatch != null) {
+      return const SizedBox(
+        height: 260,
+        child: DriverEmptyState(
+          icon: Icons.inbox_outlined,
+          title: 'Không còn chuyến phù hợp',
+          message: 'Chuyến có thể đã có tài xế hoặc hết giờ. Chọn Tất cả đơn để xem chuyến khác.',
+        ),
+      );
+    }
     return const SizedBox(
       height: 260,
       child: DriverEmptyState(
