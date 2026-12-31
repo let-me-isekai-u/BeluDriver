@@ -4,6 +4,7 @@ class WaitingRide {
   final int? routeDistanceM;
   final int? routeDurationS;
   final String? code;
+  final String? note;
   final String? createdAt;
   final String? fromPlaceId;
   final String? fromAddress;
@@ -29,6 +30,7 @@ class WaitingRide {
     this.routeDistanceM,
     this.routeDurationS,
     this.code,
+    this.note,
     this.createdAt,
     this.fromPlaceId,
     this.fromAddress,
@@ -57,6 +59,7 @@ class WaitingRide {
       routeDurationS: _parseNullableInt(json['routeDurationS']),
       rideSource: _parseInt(json['rideSource'], defaultValue: 1),
       code: json['code']?.toString(),
+      note: json['note'] is String ? _pickNullableString([json['note']]) : null,
       createdAt: json['createdAt']?.toString() ?? json['createAt']?.toString(),
       fromPlaceId: _pickNullableString([json['fromPlaceId'], from?['placeId']]),
       fromAddress: _pickNullableString([

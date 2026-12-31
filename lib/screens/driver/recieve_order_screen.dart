@@ -491,6 +491,7 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
                           label: "Dự kiến · ${routeEstimateLabel(ride.routeDistanceM, ride.routeDurationS)}",
                           icon: Icons.route_outlined,
                         ),
+                        if (ride.note case final note?) _RideNote(note),
                         if (shouldShowRideTypeOrQuantityText)
                           DriverPill(
                             label: rideTypeOrQuantityText,
@@ -732,5 +733,52 @@ class _RecieveOrderViewState extends State<_RecieveOrderView> {
     } catch (_) {
       return value.toString();
     }
+  }
+}
+
+class _RideNote extends StatelessWidget {
+  const _RideNote(this.note);
+
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: Brand.warning50,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(Icons.notes_rounded, size: 16, color: Brand.warning),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(
+                    text: 'Ghi chú: ',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(text: note),
+                ],
+              ),
+              style: const TextStyle(
+                color: Brand.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

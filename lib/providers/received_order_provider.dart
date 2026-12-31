@@ -104,7 +104,6 @@ class RecieveOrderProvider extends ChangeNotifier {
 
       debugPrint("=== SYNC WAITING RIDES AFTER ACCEPT ===");
       debugPrint("statusCode: ${res.statusCode}");
-      debugPrint("body: ${res.body}");
     } catch (e) {
       debugPrint("Lỗi sync waiting rides after accept: $e");
     }
@@ -233,7 +232,6 @@ class RecieveOrderProvider extends ChangeNotifier {
 
         debugPrint("=== SEARCH RIDE BY DISTRICT RESPONSE ===");
         debugPrint("statusCode: ${res.statusCode}");
-        debugPrint("body: ${res.body}");
 
         if (res.statusCode == 200) {
           final body = jsonDecode(res.body);
@@ -272,7 +270,6 @@ class RecieveOrderProvider extends ChangeNotifier {
       debugPrint("=== GET WAITING RIDES PAGED RESPONSE ===");
       debugPrint("pageKey: $pageKey");
       debugPrint("statusCode: ${res.statusCode}");
-      debugPrint("body: ${res.body}");
 
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
@@ -294,7 +291,7 @@ class RecieveOrderProvider extends ChangeNotifier {
         pagingController.error = "Không thể tải dữ liệu từ máy chủ";
       }
     } catch (e) {
-      debugPrint("Lỗi phân trang: $e");
+      debugPrint("Lỗi phân trang: ${e.runtimeType}");
       pagingController.error = e;
     } finally {
       _pagesInFlight.remove(pageKey);
@@ -321,7 +318,7 @@ class RecieveOrderProvider extends ChangeNotifier {
         }
       } else {
         debugPrint(
-          "getBrokerRides() status=${res.statusCode} body=${res.body}",
+          "getBrokerRides() status=${res.statusCode}",
         );
       }
     } catch (e) {
@@ -362,7 +359,6 @@ class RecieveOrderProvider extends ChangeNotifier {
 
       debugPrint("=== GET ACCEPTED RIDES RESPONSE ===");
       debugPrint("statusCode: ${res.statusCode}");
-      debugPrint("body: ${res.body}");
 
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
