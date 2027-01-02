@@ -85,23 +85,22 @@ const driverTermsArticles = <String, List<String>>{
   'Điều 5. Cước, phí nền tảng và ưu đãi miễn phí': [
     '1. Chuyến khách đặt. Phí nền tảng được tính trên giá chuyến đã chốt theo tỷ lệ của chuyến. '
         'Với chuyến áp dụng voucher do Công ty tài trợ, cơ sở tính phí là giá trước voucher. Chuyến '
-        'trả sau trừ khoản phí phải chịu từ Ví ký quỹ khi nhận. Tài xế thu số tiền khách còn phải '
+        'trả sau trừ khoản phí phải chịu khi nhận. Tài xế thu số tiền khách còn phải '
         'trả. Nếu có khoản tài trợ voucher, hệ thống ghi có khoản tài trợ khi hoàn thành. Chuyến '
         'trả trước ghi có vào Ví ký quỹ số tiền bằng giá chuyến trừ phí áp dụng khi hoàn thành, '
         'cùng việc đối soát các khoản khấu trừ hợp pháp nếu phát sinh.',
     '2. Chuyến Tài xế đăng. Tỷ lệ phí của người đăng và người nhận được chốt khi đơn môi giới '
         'được tạo hoặc duyệt thành chuyến, theo cấu hình ưu tiên vùng hành trình rồi đến mức toàn '
-        'hệ thống. Khi nhận, Ví ký quỹ của người nhận bị trừ khoản chia cho người đăng cộng phí của '
-        'người nhận trên giá chào sau khi áp dụng ưu đãi. Khi hoàn thành, Ví ký quỹ của người đăng '
-        'được ghi có khoản chia sau phí của người đăng. Phí của người đăng tính trên khoản chia, '
-        'phí của người nhận tính trên giá chào.',
-    'Ví dụ. Với giá chào 300.000 đồng và khoản chia 50.000 đồng, nếu hai tỷ lệ đã chốt đều là '
-        '0%, người nhận cần 50.000 đồng trong Ví ký quỹ và người đăng được ghi có 50.000 đồng khi '
-        'chuyến hoàn thành. Mức 0% là cấu hình khởi tạo cho đơn mới, mức phải trả căn cứ vào chuyến '
-        'cụ thể.',
-    '3. Ưu đãi từ 100 đơn được duyệt. Tài xế có ít nhất 100 đơn môi giới do mình đăng được '
-        'duyệt được miễn phí nền tảng phía người nhận trên chuyến khách đặt. Với chuyến môi giới, '
-        'ưu đãi này áp dụng nếu chính sách đã chốt cho chuyến cho phép. Khoản chia cho người đăng '
+        'hệ thống. Khi nhận đơn, tài xế phải ký quỹ theo mức tối thiểu của loại chuyến hoặc tiền '
+        'cắt, lấy số lớn hơn. Phí người nhận tính riêng trên giá chào sau ưu đãi. Khi hoàn thành, '
+        'hệ thống hoàn phần cọc vượt tiền cắt về từng ví đã trừ và cộng tiền cắt sau phí vào Ví '
+        'thu nhập của người đăng. Phí người đăng tính trên tiền cắt.',
+    'Ví dụ. Với mức cọc 50.000 đồng, tiền cắt 20.000 đồng và cả hai mức phí bằng 0, người nhận '
+        'cọc 50.000 đồng. Khi hoàn thành, người nhận được hoàn 30.000 đồng và người đăng nhận '
+        '20.000 đồng vào Ví thu nhập.',
+    '3. Phí chuyến khách đặt được tính theo tỷ lệ đã chốt trên chuyến, không phụ thuộc số đơn '
+        'đã đăng. Riêng chuyến môi giới, người nhận có ít nhất 100 đơn môi giới do mình đăng '
+        'được duyệt được miễn phí phía người nhận nếu chính sách của chuyến cho phép. Khoản chia '
         'và phí phía người đăng vẫn được tính theo chuyến.',
     '4. Công bố và đối soát. Công ty cung cấp thông tin giá, khoản chia, phí và số dự kiến thu '
         'hoặc ghi có trước khi Tài xế xác nhận giao dịch, qua ứng dụng hỗ trợ hoặc thông báo chính '
@@ -110,11 +109,10 @@ const driverTermsArticles = <String, List<String>>{
         'hợp pháp hoặc yêu cầu pháp luật.',
   ],
   'Điều 6. Hai ví, rút tiền, hoàn tiền và thuế': [
-    '1. Ví ký quỹ và Ví lương thưởng. Ví ký quỹ ghi nhận tiền nạp, khoản ký quỹ, thu nhập '
-        'chuyến và các giao dịch liên quan. Ví lương thưởng ghi nhận khoản thưởng và điều chỉnh '
-        'thưởng phát sinh theo cơ chế hai ví. Số dư đang có trước khi tách hai ví được giữ trong Ví '
-        'ký quỹ. Số dư Ví lương thưởng không dùng để nhận chuyến. Tài xế có quyền xem số dư và lịch '
-        'sử theo từng ví trên phiên bản ứng dụng hỗ trợ.',
+    '1. Ví ký quỹ ghi nhận tiền nạp và thu nhập từ chuyến khách đặt. Ví thu nhập ghi nhận tiền '
+        'cắt từ đơn đã đăng, tiền thưởng và điều chỉnh thưởng. Khi nhận chuyến, hệ thống trừ Ví '
+        'ký quỹ trước rồi trừ phần thiếu từ Ví thu nhập. Nếu tổng số dư không đủ, hệ thống không '
+        'trừ tiền và thông báo số tiền cần nạp thêm. Tài xế có thể xem lịch sử theo từng ví.',
     '2. Nạp tiền và đối soát. Tài xế nạp theo đúng tài khoản nhận, số tiền và nội dung chuyển '
         'khoản do hệ thống cung cấp. Công ty ghi có sau khi xác nhận được giao dịch hoặc đối soát '
         'thành công. Khi có sai lệch hoặc kết quả chưa rõ, Tài xế gửi mã giao dịch và chứng từ để '
@@ -126,7 +124,7 @@ const driverTermsArticles = <String, List<String>>{
         'khoản phí dự kiến không bị thu. Với khoản chuyển chưa rõ kết quả, Công ty đối soát trước '
         'khi xử lý tiếp.',
     'Biểu phí mặc định khi Công ty chưa công bố biểu phí thay thế. Ví ký quỹ 1.100 đồng mỗi lần '
-        'rút. Ví lương thưởng tối thiểu 10.000 đồng mỗi lần. Phí tính trên toàn bộ số tiền yêu cầu '
+        'rút. Ví thu nhập tối thiểu 10.000 đồng mỗi lần. Phí tính trên toàn bộ số tiền yêu cầu '
         'và làm tròn đến đồng theo mức sau.',
     'Từ 10.000 đến 199.999 đồng, phí 15%. Từ 200.000 đến 499.999 đồng, phí 10%. Từ 500.000 đến '
         '1.000.000 đồng, phí 5%. Từ 1.000.001 đồng trở lên, phí 0%.',
@@ -135,7 +133,9 @@ const driverTermsArticles = <String, List<String>>{
         'gửi yêu cầu. Khi biểu phí thay đổi trước lúc xác nhận, Tài xế xem và xác nhận lại. Lệnh '
         'đang xử lý dùng phí đã chốt khi tạo lệnh.',
     '4. Hoàn khi hủy chuyến. Nếu khách hủy hợp lệ chuyến trả sau đã có tài xế nhận và chưa bắt '
-        'đầu, khoản phí đã tạm trừ được hoàn về Ví ký quỹ của người nhận. Đơn môi giới hủy trước '
+        'đầu, khoản phí đã tạm trừ được hoàn về từng ví đã trừ. Khi quản trị viên hủy '
+        'chuyến khách đặt đã có tài xế hoặc đang chạy, khoản cọc đã thu có thể được hoàn toàn bộ '
+        'hoặc giữ toàn bộ theo kết quả xử lý. Đơn môi giới hủy trước '
         'khi có người nhận chưa phát sinh khoản ký quỹ. Trường hợp đã phát sinh tiền, Công ty đối '
         'soát và thông báo căn cứ hoàn, điều chỉnh hoặc từ chối.',
     '5. Thuế, hóa đơn và chứng từ. Mỗi bên thực hiện nghĩa vụ theo vai trò thực tế. Tài xế cung '
@@ -161,7 +161,7 @@ const driverTermsArticles = <String, List<String>>{
         'Lịch sử đơn đã hoàn thành trước chương trình được dùng để kiểm tra điều kiện.',
     'Nhận đơn theo ngày. 4 đơn được 12.000, 7 đơn được thêm 40.000, tổng 52.000 nếu đạt cả hai '
         'mốc. Chi khi đạt mốc.',
-    '3. Chi và điều chỉnh thưởng. Hệ thống tự ghi có thưởng mới vào Ví lương thưởng khi đủ điều '
+    '3. Chi và điều chỉnh thưởng. Hệ thống tự ghi có thưởng mới vào Ví thu nhập khi đủ điều '
         'kiện chi. Khoản chờ tổng kết chưa phải số dư có thể rút. Sai lệch hoặc gian lận có căn cứ '
         'được xử lý bằng giao dịch điều chỉnh có lý do và có thể đối soát. Cảnh báo bất thường là '
         'căn cứ để kiểm tra. Tài xế có quyền yêu cầu Công ty xem xét lại kết quả.',

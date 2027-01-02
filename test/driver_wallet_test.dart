@@ -83,7 +83,7 @@ void main() {
         expect(find.text('Thực nhận 98.900 đ'), findsOneWidget);
         await tester.tap(find.text('Ký quỹ').first);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Lương thưởng').last);
+        await tester.tap(find.text('Thu nhập').last);
         await tester.pumpAndSettle();
         expect(find.text('Phí rút 15.000 đ'), findsOneWidget);
         expect(find.text('Thực nhận 85.000 đ'), findsOneWidget);

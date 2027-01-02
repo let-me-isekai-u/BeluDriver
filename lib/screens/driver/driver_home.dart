@@ -746,7 +746,7 @@ class _HomeDashboard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: DriverStatTile(
-                  label: "Ví lương thưởng",
+                  label: "Ví thu nhập",
                   value: "${NumberFormat.decimalPattern('vi').format(profile?.rewardWallet ?? 0)} đ",
                   icon: Icons.workspace_premium_outlined,
                 ),

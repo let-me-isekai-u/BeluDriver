@@ -242,7 +242,7 @@ class RecieveOrderProvider extends ChangeNotifier {
         final body = jsonDecode(res.body);
         final items = (body['data'] as List)
             .map((item) => WaitingRide.fromJson(item as Map<String, dynamic>))
-            .where((ride) => ride.rideSource == 2)
+            .where((ride) => ride.rideSource == 1 || ride.rideSource == 2)
             .toList();
         _setWaitingRidePage(items, nextPageKey: null, replaceExisting: true);
         notifyListeners();

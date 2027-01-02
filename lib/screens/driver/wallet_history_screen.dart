@@ -102,7 +102,7 @@ class _WalletHistoryView extends StatelessWidget {
               showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: false, label: Text('Ký quỹ')),
-                ButtonSegment(value: true, label: Text('Lương thưởng')),
+                ButtonSegment(value: true, label: Text('Thu nhập')),
               ],
               selected: {provider.reward},
               onSelectionChanged: (values) => provider.selectWallet(values.first),
@@ -218,7 +218,7 @@ class _WalletHistoryView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            reward ? "Tiền từ các chính sách thưởng tài xế." : "Nạp tiền, ký quỹ nhận đơn và thu nhập chuyến.",
+            reward ? "Tiền cắt, tiền thưởng và phần cọc còn thiếu khi nhận đơn." : "Nạp tiền, ký quỹ nhận đơn và thu nhập chuyến.",
             style: TextStyle(
               color: Brand.b200,
               fontSize: 13,

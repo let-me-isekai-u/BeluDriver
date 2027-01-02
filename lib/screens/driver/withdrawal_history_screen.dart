@@ -300,7 +300,7 @@ class _WithdrawalHistoryView extends StatelessWidget {
           const SizedBox(height: 14),
           _buildInfoRow(theme, "Mã yêu cầu", "#${item.id}"),
           const SizedBox(height: 8),
-          _buildInfoRow(theme, 'Ví rút', item.walletType == 'reward' ? 'Lương thưởng' : 'Ký quỹ'),
+          _buildInfoRow(theme, 'Ví rút', item.walletType == 'reward' ? 'Thu nhập' : 'Ký quỹ'),
           const SizedBox(height: 8),
           _buildInfoRow(theme, 'Số tiền yêu cầu', _formatCurrency(item.amount)),
           const SizedBox(height: 8),

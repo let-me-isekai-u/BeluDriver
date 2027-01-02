@@ -494,7 +494,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text('Ví lương thưởng', style: TextStyle(color: Brand.b200, fontWeight: FontWeight.w700, fontSize: 12)),
+                      const Text('Ví thu nhập', style: TextStyle(color: Brand.b200, fontWeight: FontWeight.w700, fontSize: 12)),
                       FittedBox(fit: BoxFit.scaleDown, child: Text(_formatWallet(profile.rewardWallet),
                         style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
                     ],

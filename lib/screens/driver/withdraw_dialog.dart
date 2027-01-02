@@ -284,7 +284,7 @@ class _WithdrawDialogContentState extends State<WithdrawDialogContent> {
             isExpanded: true,
             items: const [
               DropdownMenuItem(value: false, child: Text('Ký quỹ')),
-              DropdownMenuItem(value: true, child: Text('Lương thưởng')),
+              DropdownMenuItem(value: true, child: Text('Thu nhập')),
             ],
             onChanged: _isSubmitting || _uncertain
                 ? null
@@ -317,7 +317,7 @@ class _WithdrawDialogContentState extends State<WithdrawDialogContent> {
                 'Tối thiểu ${_money(policy.tiers.first.minimum)}',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              subtitle: const Text('Xem biểu phí lương thưởng'),
+              subtitle: const Text('Xem biểu phí thu nhập'),
               children: [
                 for (final t in policy.tiers)
                   Align(

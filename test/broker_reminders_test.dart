@@ -59,7 +59,7 @@ void main() {
             (index) => {
               'id': 123 + index,
               'code': 'BR$index',
-              'rideSource': 2,
+              'rideSource': count == 1 ? 1 : 2,
               'paymentMethod': 3,
               'fromAddress': 'Hà Nội',
               'toAddress': 'Phú Thọ',
